@@ -29,10 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans
 .saves{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0}
 .save{display:flex;align-items:center;border:1px solid rgba(255,255,255,.22);border-radius:999px;flex:none}
 .cambar .save button{border:0;border-radius:999px}.save .load{padding:0 4px 0 12px}.save .load small{color:#a9a9b0;margin-left:4px}.save .del{padding:0 12px;color:#a9a9b0}
-.dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
-.dlg[hidden]{display:none}
-.dlg-box{width:min(460px,100%);max-height:90vh;overflow:auto;background:#1d1d1f;color:#eee;border-radius:14px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
-.dlg-box .ctx-h button{border:0;background:rgba(255,255,255,.12);border-radius:8px;width:36px;height:36px;color:#eee}
+.dlg .ctx-h button{border:0;background:rgba(255,255,255,.12);border-radius:8px;width:36px;height:36px;color:#eee}
 .dlg-msg{font-size:14px;margin:4px 0 10px;color:#d6d6db}
 .dlg-in{width:100%;font:13px/1.4 inherit;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#eee}
 .dlg-img{display:block;max-width:100%;max-height:60vh;margin:0 auto;border-radius:6px}
@@ -138,7 +135,52 @@ input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-rad
   .cambar{flex-wrap:wrap}.saves{order:3;flex-basis:100%}
   .panel{border-left:0;border-top:1px solid var(--line)}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- 마감 (2026-12): 촉감 있는 버튼, 자연스러운 등장, 네이티브 dialog/popover ---------- */
+:root{--ease:cubic-bezier(.22,1,.36,1);--dur:180ms;--r-s:8px;--r-m:12px;--r-l:16px;accent-color:var(--acc);
+  --sh-1:0 1px 2px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.04);--sh-3:0 12px 32px -8px rgba(0,0,0,.45),0 4px 10px -4px rgba(0,0,0,.3)}
+h1,h2{text-wrap:balance}.note,.sub,.dlg-msg,.ctx-tip{text-wrap:pretty}
+button,.chipbtn,.filebtn,.lnk,.sel{transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease),transform 120ms var(--ease),box-shadow var(--dur) var(--ease)}
+button:not(:disabled):active,.filebtn:active,.chipbtn:active{transform:scale(.96)}
+button:disabled{cursor:not-allowed}
+:where(button,select,summary,input,label.filebtn,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(hover:hover){
+  .pill-btn:not([aria-pressed=true]):hover{background:rgba(48,48,52,.88)}
+  .chips button:not([aria-pressed=true]):hover,.ctx-sub:hover,.cambar button:hover{background:rgba(255,255,255,.1)}
+  .seg button:hover,.tabs button:not([aria-pressed=true]):hover,.foot button:hover,.minibtn:hover,.lnk:hover,.pchips button:not([aria-pressed=true]):hover{border-color:var(--acc)}
+  .addmenu button:not(:disabled):hover{background:rgba(255,255,255,.16)}
+  .ctx-m button:not([aria-pressed=true]):hover{border-color:rgba(255,255,255,.34)}
+}
+/* 3D 위 알약 버튼: 높이·유리 질감 통일 */
+.pill{border:1px solid rgba(255,255,255,.08);box-shadow:var(--sh-1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pill-btn{min-height:36px;padding:0 14px;font-weight:500}
+.pill-btn[aria-pressed=true],.pill-btn[aria-expanded=true]{background:#2457e6;border-color:transparent}
+/* 조절판: 구획 구분선과 여백 리듬 */
+.panel{scrollbar-gutter:stable;scrollbar-width:thin;padding:20px 20px 32px}
+.panel h2{border-top:1px solid var(--line);padding-top:16px;margin:22px 0 10px;letter-spacing:.01em}
+.panel .top+.sub+h2{border-top:0;padding-top:0}
+.mapwrap{border-radius:var(--r-l);box-shadow:inset 0 0 0 1px var(--line)}
+.tabs{border-radius:var(--r-m)}.tabs button[aria-pressed=true]{box-shadow:var(--sh-1),0 0 0 1px var(--line)}
+.chips button,.pchips button{min-height:36px}
+input[type=color]{cursor:pointer}
+/* 떠 있는 메뉴(조작 메뉴·카메라 설정·추가 메뉴·대화창) 등장 애니메이션 */
+.ctx,.addmenu,.dlg{box-shadow:var(--sh-3);border:1px solid rgba(255,255,255,.08)}
+.ctx:not([hidden]){animation:pop var(--dur) var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(4px) scale(.98)}}
+/* 추가 메뉴: 네이티브 popover (바깥 탭·Esc로 닫힘) */
+.addmenu{position:fixed;inset:auto;margin:0;opacity:1;transform:none;
+  transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease),overlay var(--dur) allow-discrete,display var(--dur) allow-discrete}
+.addmenu:not(:popover-open){display:none;opacity:0;transform:translateY(-4px) scale(.98)}
+@starting-style{.addmenu:popover-open{opacity:0;transform:translateY(-4px) scale(.98)}}
+/* 대화창: 네이티브 dialog (포커스 가두기·Esc·배경 비활성) */
+dialog.dlg{display:block;position:fixed;inset:0;margin:auto;height:fit-content;width:min(460px,calc(100% - 32px));max-height:90vh;padding:16px;
+  background:#1d1d1f;color:#eee;border-radius:var(--r-l);opacity:1;transform:none;
+  transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease),overlay var(--dur) allow-discrete,display var(--dur) allow-discrete}
+dialog.dlg:not([open]){display:none;opacity:0;transform:translateY(8px) scale(.98)}
+@starting-style{dialog.dlg[open]{opacity:0;transform:translateY(8px) scale(.98)}}
+dialog.dlg::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transition:background-color var(--dur) var(--ease),overlay var(--dur) allow-discrete,display var(--dur) allow-discrete}
+@starting-style{dialog.dlg[open]::backdrop{background:rgba(0,0,0,0)}}
+.dlg-act button{font-weight:600}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{transition:none!important;animation:none!important}button:active{transform:none!important}}
 </style>
 </head>
 <body>
@@ -150,12 +192,12 @@ input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-rad
     <div class="focusbox" id="focusBox" hidden></div>
     <div class="hud">
       <span class="pill" id="ratio" data-t>키:필 —</span>
-      <span class="hudbtns"><button class="pill pill-btn" id="phBtn" data-t>사진</button><button class="pill pill-btn" id="mqBtn" data-t>마네킹</button><button class="pill pill-btn" id="wallBtn" data-t>벽 조절</button><button class="pill pill-btn" id="addBtn" aria-expanded="false" data-t>＋ 추가</button><button class="pill pill-btn" id="camWide" aria-pressed="false" data-t>전체 보기</button><button class="pill pill-btn" id="camReset" aria-pressed="true" data-t>카메라</button></span>
+      <span class="hudbtns"><button class="pill pill-btn" id="phBtn" data-t>사진</button><button class="pill pill-btn" id="mqBtn" data-t>마네킹</button><button class="pill pill-btn" id="wallBtn" data-t>벽 조절</button><button class="pill pill-btn" id="addBtn" popovertarget="addMenu" aria-expanded="false" data-t>＋ 추가</button><button class="pill pill-btn" id="camWide" aria-pressed="false" data-t>전체 보기</button><button class="pill pill-btn" id="camReset" aria-pressed="true" data-t>카메라</button></span>
     </div>
     <div class="pill" id="loading" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)" data-t>얼굴 모델 불러오는 중…</div>
     <div class="hint" id="hint"></div>
-    <div class="refine" id="refine" hidden></div>
-    <div class="pill phload" id="phLoad" hidden></div>
+    <div class="refine" id="refine" role="status" hidden></div>
+    <div class="pill phload" id="phLoad" role="status" aria-live="polite" hidden></div>
     <div class="pill phprompt" id="phPrompt" hidden><span data-t>사진을 끌어다 놓거나 골라 주세요. 사진은 이 기기 밖으로 나가지 않아요.</span> <label class="filebtn" for="phFile" style="margin-left:6px;min-height:34px"><span data-t>사진 고르기</span></label></div>
     <div class="ctx qcam" id="qcam" hidden>
       <div class="ctx-h"><b data-t>카메라 설정</b><button id="qClose" aria-label="닫기" data-ta="aria-label">✕</button></div>
@@ -169,13 +211,13 @@ input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-rad
       <div class="q-l"><span data-t>격자</span></div><div class="chips" id="qGrid"></div>
       <label class="q-c"><input type="checkbox" id="q-dc"> <span data-t>렌즈 왜곡 보정</span></label>
     </div>
-    <div class="addmenu" id="addMenu" hidden>
+    <div class="addmenu" id="addMenu" popover>
       <button data-add="light"><span data-t>조명</span><small id="addLightN"></small></button>
       <button data-add="sun"><span data-t>태양광</span><small id="addSunN"></small></button>
       <button data-add="refl"><span data-t>반사판</span><small id="addReflN"></small></button>
       <button data-add="wall"><span data-t>벽</span><small id="addWallN"></small></button>
     </div>
-    <div class="ctx" id="ctx" hidden>
+    <div class="ctx" id="ctx" role="group" aria-labelledby="ctxName" hidden>
       <div class="ctx-h"><b id="ctxName" data-t>키 조명</b><button id="ctxClose" aria-label="닫기" data-ta="aria-label">✕</button></div>
       <div class="ctx-m">
         <button data-m="move" style="--mc:#ff3d7f" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="ml" data-t>이동</span><i></i></button>
@@ -284,13 +326,13 @@ input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-rad
   </aside>
 </div>
 
-<div class="dlg" id="dlg" hidden><div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+<dialog class="dlg" id="dlg" aria-labelledby="dlgT" closedby="any">
   <div class="ctx-h"><b id="dlgT"></b><button id="dlgClose" aria-label="닫기" data-ta="aria-label">✕</button></div>
   <p class="dlg-msg" id="dlgMsg"></p>
   <input class="dlg-in" id="dlgIn" readonly hidden>
   <img class="dlg-img" id="dlgImg" alt="저장할 사진" data-ta="alt" hidden>
   <div class="dlg-act"><button id="dlgCopy" hidden data-t>다시 복사</button><button class="sec" id="dlgNo" hidden data-t>그대로 두기</button><button id="dlgOk" hidden></button></div>
-</div></div>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -625,7 +667,8 @@ const cam=new THREE.PerspectiveCamera(32,1,0.05,50);
 const CAM0=new THREE.Vector3(0,1.56,1.25),CAM_TY=HEAD_Y-.06;
 cam.position.copy(CAM0);
 const controls=new THREE.OrbitControls(cam,renderer.domElement);
-controls.target.set(0,CAM_TY,0);controls.enableDamping=true;controls.minDistance=0.5;controls.maxDistance=7;controls.update();
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)');
+controls.target.set(0,CAM_TY,0);controls.enableDamping=!REDUCE.matches;controls.minDistance=0.5;controls.maxDistance=7;controls.update();
 let dirty=true,lastChange=0;const req=()=>{dirty=true;lastChange=performance.now()};
 controls.addEventListener('change',req);
 
@@ -851,6 +894,7 @@ function buildMask(matte,mw,mh){ // 윤곽 모델 결과 + 깊이로 인물 영�
     for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1]){if(j<0||dist[j]<=nd||j/W>yMax)continue;const v=d[j];if(v<lo||v>hi)continue;dist[j]=nd;fg[j]=1;qu[qt++]=j}}
   return fg;
 }
+const yieldMain=()=>globalThis.scheduler?.yield?scheduler.yield():new Promise(r=>setTimeout(r)); // 긴 작업 사이에 화면 갱신 기회
 async function loadPhoto(f){
   if(!f||!f.type||!f.type.startsWith('image/')||PH.busy)return;PH.busy=true;
   if(st.mq!=='photo'){prevMq=st.mq;st.mq='photo';update()}
@@ -862,12 +906,12 @@ async function loadPhoto(f){
     PH.img=cv;const et=new THREE.CanvasTexture(cv);et.encoding=THREE.sRGBEncoding;if(photoMat.emissiveMap)photoMat.emissiveMap.dispose();photoMat.emissiveMap=et;buildAlbedo();
     phStatus(tr('모델 준비 중…'));const est=await getEstimator();
     phStatus(tr('입체 추정 중…'));const out=await est(cv.toDataURL('image/jpeg',.92)),pd=out.predicted_depth;
-    PH.H=pd.dims[pd.dims.length-2];PH.W=pd.dims[pd.dims.length-1];PH.depth=smoothDepth(pd.data,PH.W,PH.H);
+    PH.H=pd.dims[pd.dims.length-2];PH.W=pd.dims[pd.dims.length-1];await yieldMain();PH.depth=smoothDepth(pd.data,PH.W,PH.H);await yieldMain();
     let matte=null,mw=0,mh=0;
     try{phStatus(tr('인물 윤곽 찾는 중…'));const seg=await getSegmenter();phStatus(tr('인물 윤곽 찾는 중…'));
       const o=await seg(cv.toDataURL('image/jpeg',.92)),r=Array.isArray(o)?o[0]:o,ch=r.channels;mw=r.width;mh=r.height;
       matte=new Float32Array(mw*mh);for(let i=0;i<mw*mh;i++)matte[i]=r.data[i*ch+ch-1]/255}catch(e){console.warn(e)}
-    PH.fg=buildMask(matte,mw,mh);st.ph.cut=true;
+    await yieldMain();PH.fg=buildMask(matte,mw,mh);st.ph.cut=true;await yieldMain();
     buildPhotoMesh();phStatus('');fitPhotoCam();
   }catch(e){console.error(e);phStatus(tr('입체를 추정하지 못했어요')+': '+String(e&&e.message||e).slice(0,80))}
   PH.busy=false;update();
@@ -1195,8 +1239,10 @@ function refineStep(){
   if(rk>=RSHOW)showTex(rtA.texture);
   const r=$('#refine');r.hidden=rk>=RN;r.textContent=tr('다듬는 중 {0}%',Math.round(rk/RN*100));
 }
+let viewOn=true;new IntersectionObserver(es=>{viewOn=es[0].isIntersecting;if(viewOn)req()}).observe(view); // 화면 밖이면 그리기 쉼
 (function loop(){
   requestAnimationFrame(loop);
+  if(!viewOn)return;
   if(!camOn()&&controls.update())req();
   if(dirty){
     renderLive();dirty=false;rk=0;$('#refine').hidden=true;
@@ -1206,7 +1252,7 @@ function refineStep(){
 const setCam=(p,ty)=>{ // 남아 있는 회전 관성을 먼저 없앤 뒤 이동
   controls.enableDamping=false;controls.update();
   cam.position.copy(p);controls.target.set(0,ty,0);controls.update();
-  controls.enableDamping=true;req();
+  controls.enableDamping=!REDUCE.matches;req();
 };
 function openQ(on){
   const q=$('#qcam');q.hidden=!on;$('#camReset').textContent=tr('카메라')+(on?' ▴':'');
@@ -1388,13 +1434,14 @@ function delItem(k){
 $('#delLight').onclick=()=>{if(sel)delItem(sel)};
 $('#ctxDel').onclick=()=>{if(pick3)delItem(pick3)};
 function openAdd(on){
-  const m=$('#addMenu'),b=$('#addBtn');m.hidden=!on;b.setAttribute('aria-expanded',on);if(!on)return;
+  const m=$('#addMenu');if(!on){if(m.matches(':popover-open'))m.hidePopover();return}
   if(pick3)closeCtx();openQ(false);
   $('#addLightN').textContent=`${LIGHTS.length}/${MAXL}`;m.querySelector('[data-add="light"]').disabled=LIGHTS.length>=MAXL;
   m.querySelector('[data-add="sun"]').disabled=!!st.sun.on;m.querySelector('[data-add="refl"]').disabled=st.rids.length>=MAXR;$('#addReflN').textContent=`${st.rids.length}/${MAXR}`;m.querySelector('[data-add="wall"]').disabled=st.walls.length>=MAXW;$('#addWallN').textContent=`${st.walls.length}/${MAXW}`;$('#addSunN').textContent=st.sun.on?tr('켜져 있음'):'';
-  const r=b.getBoundingClientRect(),v=view.getBoundingClientRect();m.style.top=(r.bottom-v.top+6)+'px';m.style.left=clamp(r.left-v.left,8,v.width-m.offsetWidth-8)+'px';
+  const r=$('#addBtn').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-Math.max(m.offsetWidth,170)-8)+'px';
 }
-$('#addBtn').onclick=()=>openAdd($('#addMenu').hidden);
+// 추가 메뉴는 popover: 버튼이 열고 닫고, 열리기 직전에 개수·위치를 맞춤
+$('#addMenu').addEventListener('beforetoggle',e=>{if(e.newState==='open')openAdd(true);$('#addBtn').setAttribute('aria-expanded',e.newState==='open')});
 $('#addMenu').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;openAdd(false);if(b.dataset.add==='light')addLight();else if(b.dataset.add==='refl')addRefl();else if(b.dataset.add==='wall')addWall();else if(b.dataset.add==='sun'){st.sun.on=true;if(camOn())$('#camWide').click();update();mode='move';openCtx('sun')}});
 document.querySelector('.panel').addEventListener('input',e=>{
   const id=e.target.id;
@@ -1533,6 +1580,7 @@ function renderCtx(){
 }
 function openCtx(k){openQ(false);pick3=k;if(LIGHTS.includes(k)&&sel!==k){sel=k;syncUI()}renderCtx()}
 function closeCtx(){pick3=null;mode=null;selJ=null;renderCtx()}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('#dlg').open)return;if(pick3){closeCtx();e.preventDefault()}else if(!$('#qcam').hidden){openQ(false);e.preventDefault()}});
 function placeCtx(){
   const m=$('#ctx'),W=view.clientWidth,H=view.clientHeight,w=m.offsetWidth,h=m.offsetHeight;
   const v=isCam3()?camObj.position.clone().project(cam):isSun()?(sunG.visible?sunG.position.clone().project(cam):new THREE.Vector3(9,9,9)):!obj3(pick3)?new THREE.Vector3(9,9,9):obj3(pick3).position.clone().project(cam);let x,y;
@@ -1717,15 +1765,18 @@ function dlg(title,msg,opt={}){
   $('#dlgT').textContent=title;$('#dlgMsg').textContent=msg;
   const i=$('#dlgIn'),im=$('#dlgImg');i.hidden=!opt.text;i.value=opt.text||'';im.hidden=!opt.img;if(opt.img)im.src=opt.img;
   $('#dlgCopy').hidden=!opt.text;$('#dlgOk').hidden=$('#dlgNo').hidden=!opt.ok;if(opt.ok)$('#dlgOk').textContent=opt.ok;
-  $('#dlg').hidden=false;if(opt.text){i.focus();i.select()}else if(opt.ok)$('#dlgNo').focus();
+  const d=$('#dlg');if(!d.open)d.showModal();if(opt.text){i.focus();i.select()}else if(opt.ok)$('#dlgNo').focus();else $('#dlgClose').focus();
 }
 // 확인창: 확인이면 true. 닫기·바깥 탭·그대로 두기는 false
 let askDone=null;
 function ask(title,msg,ok){return new Promise(r=>{askDone=r;dlg(tr(title),tr(msg),{ok:tr(ok)})})}
-function endAsk(v){const r=askDone;askDone=null;$('#dlg').hidden=true;$('#dlgOk').hidden=$('#dlgNo').hidden=true;if(r)r(v)}
+function endAsk(v){const r=askDone;askDone=null;if($('#dlg').open)$('#dlg').close();$('#dlgOk').hidden=$('#dlgNo').hidden=true;if(r)r(v)}
 $('#dlgOk').onclick=()=>endAsk(true);$('#dlgNo').onclick=()=>endAsk(false);
-$('#dlgClose').onclick=()=>{if(askDone)return endAsk(false);$('#dlg').hidden=true;const im=$('#dlgImg');if(im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);im.removeAttribute('src')};
-$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('#dlgClose').click()});
+$('#dlgClose').onclick=()=>$('#dlg').close();
+// Esc·바깥 탭·✕ 모두 여기로: 확인창이면 '아니오', 사진 미리보기면 메모리 정리
+$('#dlg').addEventListener('close',()=>{if(askDone)endAsk(false);const im=$('#dlgImg');if(im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);im.removeAttribute('src')});
+$('#dlg').addEventListener('click',e=>{const d=$('#dlg');if(e.target!==d)return;const r=d.getBoundingClientRect(); // closedby 미지원 브라우저용 바깥 탭
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
 $('#dlgCopy').onclick=async()=>{const ok=await copyText($('#dlgIn').value);$('#dlgMsg').textContent=tr(ok?'복사했어요.':'복사가 막혔어요. 위 칸을 길게 눌러(또는 Ctrl+C) 직접 복사해 주세요.')};
 $('#shareBtn').onclick=async()=>{
