@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>라이팅 시뮬레이터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 촬영 현장의 실용 도구, 조용하고 정확하게
    IDEA: 스튜디오 라이팅 다이어그램(위에서 본 배치도) + 테더링 모니터
@@ -13,10 +13,14 @@
    COLOUR and TYPE: 배경지 그레이 무채색 + 코발트 하나, IBM Plex Sans KR
    LAYOUT: 넓으면 왼쪽 뷰포트·오른쪽 조절판, 좁으면 뷰포트→배치도→조절 */
 :root{color-scheme:light dark;
-  --bg:light-dark(#e9e7e3,#161719);--panel:light-dark(#ffffff,#202124);
-  --ink:light-dark(#1a1a1c,#ececea);--mute:light-dark(#66666c,#a0a0a6);
-  --line:light-dark(#d8d5d0,#36373c);--acc:light-dark(#2457e6,#8aabff);
-  --chip:light-dark(#f1efeb,#2a2b2f)}
+  /* 팔레트: palletism 'Halftone Press' 팩의 사이트 팔레트 (밝음=newsprint edition, 어두움=blue hour label) */
+  --bg:light-dark(#F5F0E6,#14243A);--panel:light-dark(#F5F0E6,#14243A);
+  --ink:light-dark(#1D3557,#F5F0E6);--mute:light-dark(#586271,#B5C0CF);
+  --line:light-dark(#D8D0C1,#3C5069);--acc:light-dark(#B62435,#FF7F89);--acc-ink:light-dark(#FFFFFF,#14243A);
+  --chip:light-dark(#FFFCF6,#21344D);--sel:light-dark(#1D3557,#F5F0E6);--sel-ink:light-dark(#F5F0E6,#14243A);
+  /* 3D 화면 둘레의 어두운 조작부는 테마와 상관없이 blue hour */
+  --night:#14243A;--night2:#21344D;--nline:#3C5069;--paper:#F5F0E6;--nmute:#B5C0CF;--pink:#FF7F89;
+  --head:"Bricolage Grotesque","IBM Plex Sans KR","IBM Plex Sans JP",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR","IBM Plex Sans JP",system-ui,sans-serif;overflow-x:clip}
@@ -180,6 +184,56 @@ dialog.dlg:not([open]){display:none;opacity:0;transform:translateY(8px) scale(.9
 dialog.dlg::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transition:background-color var(--dur) var(--ease),overlay var(--dur) allow-discrete,display var(--dur) allow-discrete}
 @starting-style{dialog.dlg[open]::backdrop{background:rgba(0,0,0,0)}}
 .dlg-act button{font-weight:600}
+/* ---------- Halftone Press 입히기: 신문 용지·프레스 블루 글자·빨간 편집 표시, 납작한 인쇄물 느낌 ---------- */
+:root{--r-s:4px;--r-m:6px;--r-l:8px;--sh-1:none;--sh-3:0 16px 40px -12px rgba(10,20,35,.55)}
+h1{font-family:var(--head);font-weight:800;font-size:30px;letter-spacing:-.02em;line-height:1}
+.sub{font-family:"Newsreader","IBM Plex Sans KR","IBM Plex Sans JP",serif;font-style:italic;font-size:16px;color:var(--mute);margin-top:6px}
+:lang(ko) .sub,:lang(ja) .sub{font-family:inherit;font-style:normal;font-size:14px}
+/* 구획 제목: 'I · 프리셋' 처럼 로마 숫자 + 자간 넓은 작은 글자 + 가는 선 */
+.panel{counter-reset:sec}
+.panel h2{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:600;letter-spacing:.04em;font-size:12px;color:var(--ink);border-top:0;padding-top:0;margin:26px 0 10px}
+:lang(en) .panel h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+:lang(en) .panel h2 *{text-transform:none}
+.panel h2::before{counter-increment:sec;content:counter(sec,upper-roman) " ·";color:var(--acc);letter-spacing:.12em}
+.panel h2::after{content:"";flex:1;height:1px;background:var(--line)}
+/* 조절판 부품: 흰 종이 카드 + 1px 선, 선택은 프레스 블루 */
+.presets button,.seg button,.pchips button,.chips.pchips button{background:var(--chip);border:1px solid var(--line);border-radius:var(--r-s);color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink);font-weight:600}
+.panel .chips button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.tabs{background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-m)}
+.tabs button{border-radius:var(--r-s)}
+.tabs button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);box-shadow:none}
+.mapwrap{background:var(--chip);border-radius:var(--r-l)}
+.row input,.panel input[type=range]{accent-color:var(--sel)}
+input[type=checkbox]{accent-color:var(--acc)}
+.minibtn,.foot button,.lnk{border-radius:var(--r-s);border-color:var(--line);color:var(--ink)}
+.filebtn{background:var(--acc);color:var(--acc-ink);border-radius:var(--r-s);font-weight:600}
+.sel{border-radius:var(--r-s);background:var(--chip)}
+.row output,.q-l output{font-family:var(--head);font-weight:600}
+#ratio{font-family:var(--head);font-weight:700;letter-spacing:.01em}
+/* 3D 화면 둘레 조작부: blue hour (남색 종이, 신문 용지색 글자, 분홍 강조) */
+.view{background:#1b1d21}
+.pill{background:rgba(20,36,58,.82);color:var(--paper);border-color:rgba(245,240,230,.1);border-radius:var(--r-m)}
+.pill-btn[aria-pressed=true],.pill-btn[aria-expanded=true]{background:var(--paper);color:var(--night);font-weight:600}
+@media(hover:hover){.pill-btn:not([aria-pressed=true]):not([aria-expanded=true]):hover{background:rgba(33,52,77,.95)}}
+.cambar{background:var(--night);color:var(--paper);border-top:1px solid var(--nline)}
+.cambar button,.save{border-color:var(--nline);color:var(--paper);border-radius:var(--r-s)}
+#saveCam{background:var(--pink);border-color:var(--pink);color:var(--night);font-weight:600}
+.saves .empty,.save .load small,.save .del{color:var(--nmute)}
+.ctx,.addmenu,dialog.dlg{background:rgba(20,36,58,.96);color:var(--paper);border:1px solid var(--nline);border-radius:var(--r-l)}
+.ctx-h b,.dlg .ctx-h b{font-family:var(--head);font-weight:700;font-size:15px}
+.ctx-h button,.dlg .ctx-h button{background:var(--night2);color:var(--paper);border-radius:var(--r-s)}
+.ctx-m button{border-color:var(--nline);border-radius:var(--r-m)}
+.ctx-sub,.chips button,.chipbtn{border-color:var(--nline);border-radius:var(--r-s);color:var(--paper)}
+.chips button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--night)}
+.addmenu button{background:var(--night2);border-radius:var(--r-s);color:var(--paper)}
+.ctx-tip,.dlg-msg,.q-l,.fold summary,#ctxAdj .row output,#ctxPhRows .row output,.q-l output{color:var(--nmute)}
+.qcam input[type=range],#ctxPhRows input[type=range]{accent-color:var(--pink)}
+.dlg-in{background:var(--night2);border-color:var(--nline);color:var(--paper);border-radius:var(--r-s)}
+.dlg-act button{background:var(--pink);color:var(--night);border-radius:var(--r-s)}
+.dlg-act .sec{background:transparent;color:var(--paper);box-shadow:inset 0 0 0 1px var(--nline)}
+@media(hover:hover){.chips button:not([aria-pressed=true]):hover,.ctx-sub:hover,.cambar button:hover,.addmenu button:not(:disabled):hover{background:rgba(245,240,230,.08)}}
+:where(.view,.cambar,.ctx,dialog) :focus-visible{outline-color:var(--pink)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{transition:none!important;animation:none!important}button:active{transform:none!important}}
 </style>
 </head>

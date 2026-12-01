@@ -18,7 +18,7 @@ en:{
 '라이팅 시뮬레이터':'Lighting Simulator',
 '배치도에서 조명을 끌어 옮기면 그림자가 바로 바뀌어요.':'Drag lights on the floor plan and the shadows update instantly.',
 '얼굴 모델 불러오는 중…':'Loading face model…','얼굴 모델을 불러오지 못했어요':'Could not load the face model',
-'프리셋':'Presets','위에서 본 배치도 (1칸 = 1m)':'Top-down plan (1 ring = 1 m)','조명 배치도':'Lighting plan',
+'프리셋':'Presets','위에서 본 배치도 (1칸 = 1m)':'Top-down plan (1 ring = 1 meter)','조명 배치도':'Lighting plan',
 '조명':'Lights','켜기':'On','색':'Color','꺼짐':'off','키':'Key','필':'Fill','림':'Rim','키 조명':'Key light','필 조명':'Fill light','림 조명':'Rim light',
 '방향':'Direction','높이':'Height','거리':'Distance','세기':'Power','크기':'Size',
 '맨 플래시':'Bare flash','소형 소프트박스':'Small softbox','중형 소프트박스':'Medium softbox','대형 옥타':'Large octa',
