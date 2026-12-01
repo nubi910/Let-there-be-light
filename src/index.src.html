@@ -276,6 +276,7 @@ input,select,label{-webkit-tap-highlight-color:transparent}
         <div class="q-l"><span data-t>종류</span></div><div class="chips" id="aMod"></div>
         <label class="row"><span data-t>크기</span><output id="oa-size"></output><input type="range" id="a-size" min="0" max="100" step="1"></label>
         <div class="line"><label><input type="checkbox" id="a-on"> <span data-t>켜기</span></label><label><span data-t>색</span> <input type="color" id="a-col"></label></div>
+        <label class="q-c"><input type="checkbox" id="a-beam"> <span data-t>빛 범위 표시</span></label>
       </div>
     </div>
   </div>
@@ -305,6 +306,9 @@ input,select,label{-webkit-tap-highlight-color:transparent}
       <label><input type="checkbox" id="on"> <span data-t>켜기</span></label>
       <label><span data-t>색</span> <input type="color" id="col"></label>
       <button class="minibtn" id="delLight" data-t>이 조명 삭제</button>
+    </div>
+    <div class="line" style="margin-top:0">
+      <label><input type="checkbox" id="beam"> <span data-t>빛 범위 표시</span></label>
     </div>
     <div class="seg" id="modSeg" role="group" aria-label="조명 종류" data-ta="aria-label"></div>
     <div id="lightCtrls"></div>
@@ -425,9 +429,9 @@ let LIGHTS=['key','fill','rim'];const MAXL=6;
 const NAME={key:'키',fill:'필',rim:'림'};
 
 const BASE={
-  key:{on:true,az:45,el:40,d:1.5,pow:75,size:35,col:'#ffffff',yaw:0,pitch:0,mod:'softbox'},
-  fill:{on:true,az:-45,el:10,d:2.2,pow:30,size:80,col:'#ffffff',yaw:0,pitch:0,mod:'softbox'},
-  rim:{on:true,az:150,el:30,d:1.8,pow:50,size:15,col:'#ffffff',yaw:0,pitch:0,mod:'softbox'}
+  key:{on:true,az:45,el:40,d:1.5,pow:75,size:35,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false},
+  fill:{on:true,az:-45,el:10,d:2.2,pow:30,size:80,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false},
+  rim:{on:true,az:150,el:30,d:1.8,pow:50,size:15,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false}
 };
 const PRESETS=[
   {n:'렘브란트',key:{az:45,el:40,d:1.5,pow:75,size:35},fill:{az:-45,el:10,d:2.5,pow:12,size:80},rim:{on:false}},
@@ -468,7 +472,7 @@ const CAMCTRL=[
 
 const clone=o=>JSON.parse(JSON.stringify(o));
 function fresh(){const s={...clone(GBASE),lids:['key','fill','rim'],rids:[]};for(const k of s.lids)s[k]=clone(BASE[k]);return s}
-const NEWL={on:true,az:-90,el:25,d:2,pow:50,size:50,col:'#ffffff',yaw:0,pitch:0,mod:'softbox'};
+const NEWL={on:true,az:-90,el:25,d:2,pow:50,size:50,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false};
 // 반사판: 위치는 조명과 같은 방식(방향·높이·거리 + 겨눔). size=지름 cm
 const NEWR={az:-45,el:-15,d:.8,size:80,mat:'white',yaw:0,pitch:0};
 const RMATS={white:['흰색','#f2f2ef',.9,.85],silver:['은색','#d7dbe2',.35,.9],gold:['금색','#e3ac4a',.35,.7],black:['검정(빛 막기)','#161616',1,.03]}; // [이름,표시 색,거칠기,반사율]
@@ -891,7 +895,9 @@ function makeLight(k){
   const shell=new THREE.Group();shell.visible=false;g.add(shell);
   shell.material=new THREE.MeshBasicMaterial({side:THREE.BackSide,toneMapped:false});
   g.userData.k=pick.userData.k=k;
-  L[k]={s,g,body,faceMat,stand,pick,aim,shell,mod:null};
+  // 빛 범위: 조명에서 피사체까지 원뿔(바깥=빛이 닿는 끝, 안쪽 점선=가장 밝은 부분)
+  const beam=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({toneMapped:false,transparent:true,opacity:.8}));beam.visible=false;scene.add(beam);
+  L[k]={s,g,body,faceMat,stand,pick,aim,shell,beam,mod:null};
 }
 // 조명 모양: 크기 1 기준 모형(앞이 +z). 테두리 강조(shell)는 몸통을 조금 키운 뒷면
 function lightModel(o,mod){
@@ -994,7 +1000,7 @@ function sampleVpl(occ){ // 빛의 양에 비례해 표면 점 하나 고르고,
 function syncLights(){ // 상태의 조명 목록에 맞춰 3D 조명을 만들고 지우기
   LIGHTS=st.lids=(st.lids||[]).filter(k=>st[k]);
   for(const k of LIGHTS)if(!L[k])makeLight(k);
-  for(const k of Object.keys(L))if(!LIGHTS.includes(k)){const o=L[k];for(const x of[o.s,o.g,o.stand,o.pick,o.aim])scene.remove(x);o.s.shadow.map&&o.s.shadow.map.dispose();delete L[k]}
+  for(const k of Object.keys(L))if(!LIGHTS.includes(k)){const o=L[k];for(const x of[o.s,o.g,o.stand,o.pick,o.aim,o.beam])scene.remove(x);o.beam.geometry.dispose();o.s.shadow.map&&o.s.shadow.map.dispose();delete L[k]}
   if(!LIGHTS.includes(sel))sel=LIGHTS[0]||null;
 }
 syncLights();
@@ -1010,6 +1016,15 @@ function aimDir(p){
 }
 const aimPoint=p=>lightPos(p).add(aimDir(p).multiplyScalar(p.d));
 const intensity=p=>p.on?p.pow/100*13:0;
+function beamGeo(o,p,D){ // 반지름 D의 구면 위에 원뿔 테두리: 넓게 퍼지는 랜턴도 길이가 그대로라 보기 좋음
+  const a=o.s.angle,ai=a*(1-o.s.penumbra),v=[],N=48,ring=(ang,step)=>{for(let i=0;i<N;i+=step){const t0=i/N*Math.PI*2,t1=(i+1)/N*Math.PI*2;
+    v.push(Math.sin(ang)*Math.cos(t0)*D,Math.sin(ang)*Math.sin(t0)*D,Math.cos(ang)*D,Math.sin(ang)*Math.cos(t1)*D,Math.sin(ang)*Math.sin(t1)*D,Math.cos(ang)*D)}};
+  for(let i=0;i<8;i++){const t=i/8*Math.PI*2;v.push(0,0,0,Math.sin(a)*Math.cos(t)*D,Math.sin(a)*Math.sin(t)*D,Math.cos(a)*D)}
+  ring(a,1);if(ai>.01)ring(ai,2); // 안쪽은 점선
+  o.beam.geometry.setAttribute('position',new THREE.Float32BufferAttribute(v,3));o.beam.geometry.computeBoundingSphere();
+  o.beam.position.copy(o.g.position);o.beam.lookAt(o.aim.position);
+  o.beam.material.color.set(p.col.toLowerCase()==='#ffffff'?'#ffd36a':p.col);
+}
 const shadowFW=o=>2*Math.tan(o.s.angle*Math.min(1,60*D2R/o.s.angle));
 const lightSize=p=>{const[w,h]=lightWH(p);return Math.sqrt(w*h)};
 
@@ -1024,6 +1039,7 @@ function apply(){
     o.s.shadow.radius=lightSize(p)/shadowFW(o);  // PCSS: 조명 크기(그림자 맵 UV 단위)
     const ap=aimPoint(p),sm=sizeM(p.size,p);o.aim.position.copy(ap);
     o.g.position.copy(pos);o.g.scale.setScalar(sm);o.g.lookAt(ap);o.g.visible=p.on;o.pick.position.copy(pos);
+    o.beam.visible=!!(p.on&&p.beam&&!camOn());if(o.beam.visible)beamGeo(o,p,pos.distanceTo(ap));
     o.faceMat.color.set(p.col);
     o.stand.visible=p.on&&pos.y>.05;o.stand.scale.y=Math.max(pos.y,.01);o.stand.position.set(pos.x,pos.y/2,pos.z);
   }
@@ -1290,7 +1306,7 @@ function syncOutputs(){
   $('#arSeg').innerHTML=Object.keys(AR).map(a=>`<button data-ar="${a}" aria-pressed="${st.cm.ar===a}">${a}</button>`).join('');
   $('#gridSeg').innerHTML=Object.entries(GRIDS).map(([g,n])=>`<button data-grid="${g}" aria-pressed="${st.cm.grid===g}">${tr(n)}</button>`).join('');
   drawOv();
-  if(LIGHTS.includes(pick3)){const p=st[pick3];$('#a-pow').value=p.pow;$('#oa-pow').textContent=p.pow+'%';$('#a-size').value=p.size;$('#oa-size').textContent=sizeLabel(p.size,p);$('#aMod').innerHTML=modChips(p);$('#a-col').value=p.col;$('#a-on').checked=p.on}
+  if(LIGHTS.includes(pick3)){const p=st[pick3];$('#a-pow').value=p.pow;$('#oa-pow').textContent=p.pow+'%';$('#a-beam').checked=!!p.beam;$('#a-size').value=p.size;$('#oa-size').textContent=sizeLabel(p.size,p);$('#aMod').innerHTML=modChips(p);$('#a-col').value=p.col;$('#a-on').checked=p.on}
 }
 function wallHTML(p){ // 벽 조절 UI (패널 p='wp', 메뉴 p='wc')
   return (p==='wc'?`<div class="chips" id="wcSel"></div>`:'')+WCTRL.map(c=>rowHTML(p+'-',c)).join('')+
@@ -1327,7 +1343,7 @@ function syncUI(){
   $('#tabs').innerHTML=LIGHTS.map(k=>`<button data-k="${k}" aria-pressed="${k===sel}" class="${st[k].on?'':'dim'}">${lname(k)}${st[k].on?'':' ('+tr('꺼짐')+')'}</button>`).join('')+
     (LIGHTS.length<MAXL?`<button data-addl="1" aria-label="${tr('조명 추가')}">＋</button>`:'');
   $('#lightBox').hidden=!sel;$('#noLights').hidden=!!sel;
-  if(sel){$('#on').checked=st[sel].on;$('#col').value=st[sel].col;$('#modSeg').innerHTML=modChips(st[sel])}$('#bg').value=st.bg;
+  if(sel){$('#on').checked=st[sel].on;$('#beam').checked=!!st[sel].beam;$('#col').value=st[sel].col;$('#modSeg').innerHTML=modChips(st[sel])}$('#bg').value=st.bg;
   syncOutputs();syncWallUI();syncReflUI();drawMap();
 }
 function ratio(){
@@ -1408,6 +1424,7 @@ document.querySelector('.panel').addEventListener('input',e=>{
   else if(id==='dc')st.cm.dc=e.target.checked;
   else if(id==='on'){st[sel].on=e.target.checked;syncUI()}
   else if(id==='col')st[sel].col=e.target.value;
+  else if(id==='beam')st[sel].beam=e.target.checked;
   else if(id==='bg')st.bg=e.target.value;
   else if(id.startsWith('s-'))st.sun[id.slice(2)]=+e.target.value;
   else if(id==='sunOn')st.sun.on=e.target.checked;
@@ -1557,7 +1574,7 @@ $('#ctx').addEventListener('input',e=>{
   if(e.target.id==='w-col'){st.bg=e.target.value;update();return}
   if(e.target.id==='y-pow'){st.sun.pow=+e.target.value;update();return}
   const p=st[pick3],id=e.target.id;if(!p)return;
-  if(id==='a-pow')p.pow=+e.target.value;else if(id==='a-size')p.size=+e.target.value;
+  if(id==='a-pow')p.pow=+e.target.value;else if(id==='a-size')p.size=+e.target.value;else if(id==='a-beam')p.beam=e.target.checked;
   else if(id==='a-col')p.col=e.target.value;else if(id==='a-on'){p.on=e.target.checked;syncUI();glow()}
   else return;
   update();
@@ -1577,6 +1594,8 @@ function screenSign(){
   q.yaw=(q.yaw||0)+5;return sx(aimPoint(q))>=sx(aimPoint(p))?1:-1;
 }
 const ptrs=new Map();let gs=null;
+// 회전 관성이 남아 있을 때 화면을 누르면 바로 멈춤 (남은 한 프레임만 적용하고 0으로)
+view.addEventListener('pointerdown',e=>{if(e.target===renderer.domElement&&controls.enableDamping){controls.enableDamping=false;controls.update();controls.enableDamping=!REDUCE.matches}},true);
 view.addEventListener('pointerdown',e=>{
   if(e.target!==renderer.domElement)return;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
