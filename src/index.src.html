@@ -2,10 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1d1f">
 <title>라이팅 시뮬레이터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 촬영 현장의 실용 도구, 조용하고 정확하게
    IDEA: 스튜디오 라이팅 다이어그램(위에서 본 배치도) + 테더링 모니터
@@ -13,14 +14,10 @@
    COLOUR and TYPE: 배경지 그레이 무채색 + 코발트 하나, IBM Plex Sans KR
    LAYOUT: 넓으면 왼쪽 뷰포트·오른쪽 조절판, 좁으면 뷰포트→배치도→조절 */
 :root{color-scheme:light dark;
-  /* 팔레트: palletism 'Halftone Press' 팩의 사이트 팔레트 (밝음=newsprint edition, 어두움=blue hour label) */
-  --bg:light-dark(#F5F0E6,#14243A);--panel:light-dark(#F5F0E6,#14243A);
-  --ink:light-dark(#1D3557,#F5F0E6);--mute:light-dark(#586271,#B5C0CF);
-  --line:light-dark(#D8D0C1,#3C5069);--acc:light-dark(#B62435,#FF7F89);--acc-ink:light-dark(#FFFFFF,#14243A);
-  --chip:light-dark(#FFFCF6,#21344D);--sel:light-dark(#1D3557,#F5F0E6);--sel-ink:light-dark(#F5F0E6,#14243A);
-  /* 3D 화면 둘레의 어두운 조작부는 테마와 상관없이 blue hour */
-  --night:#14243A;--night2:#21344D;--nline:#3C5069;--paper:#F5F0E6;--nmute:#B5C0CF;--pink:#FF7F89;
-  --head:"Bricolage Grotesque","IBM Plex Sans KR","IBM Plex Sans JP",system-ui,sans-serif}
+  --bg:light-dark(#e9e7e3,#161719);--panel:light-dark(#ffffff,#202124);
+  --ink:light-dark(#1a1a1c,#ececea);--mute:light-dark(#66666c,#a0a0a6);
+  --line:light-dark(#d8d5d0,#36373c);--acc:light-dark(#2457e6,#8aabff);
+  --chip:light-dark(#f1efeb,#2a2b2f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR","IBM Plex Sans JP",system-ui,sans-serif;overflow-x:clip}
@@ -184,65 +181,45 @@ dialog.dlg:not([open]){display:none;opacity:0;transform:translateY(8px) scale(.9
 dialog.dlg::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transition:background-color var(--dur) var(--ease),overlay var(--dur) allow-discrete,display var(--dur) allow-discrete}
 @starting-style{dialog.dlg[open]::backdrop{background:rgba(0,0,0,0)}}
 .dlg-act button{font-weight:600}
-/* ---------- Halftone Press 입히기: 신문 용지·프레스 블루 글자·빨간 편집 표시, 납작한 인쇄물 느낌 ---------- */
-:root{--r-s:4px;--r-m:6px;--r-l:8px;--sh-1:none;--sh-3:0 16px 40px -12px rgba(10,20,35,.55)}
-h1{font-family:var(--head);font-weight:800;font-size:30px;letter-spacing:-.02em;line-height:1}
-.sub{font-family:"Newsreader","IBM Plex Sans KR","IBM Plex Sans JP",serif;font-style:italic;font-size:16px;color:var(--mute);margin-top:6px}
-:lang(ko) .sub,:lang(ja) .sub{font-family:inherit;font-style:normal;font-size:14px}
-/* 구획 제목: 'I · 프리셋' 처럼 로마 숫자 + 자간 넓은 작은 글자 + 가는 선 */
-.panel{counter-reset:sec}
-.panel h2{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:600;letter-spacing:.04em;font-size:12px;color:var(--ink);border-top:0;padding-top:0;margin:26px 0 10px}
-:lang(en) .panel h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase}
-:lang(en) .panel h2 *{text-transform:none}
-.panel h2::before{counter-increment:sec;content:counter(sec,upper-roman) " ·";color:var(--acc);letter-spacing:.12em}
-.panel h2::after{content:"";flex:1;height:1px;background:var(--line)}
-/* 조절판 부품: 흰 종이 카드 + 1px 선, 선택은 프레스 블루 */
-.presets button,.seg button,.pchips button,.chips.pchips button{background:var(--chip);border:1px solid var(--line);border-radius:var(--r-s);color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink);font-weight:600}
-.panel .chips button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
-.tabs{background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-m)}
-.tabs button{border-radius:var(--r-s)}
-.tabs button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);box-shadow:none}
-.mapwrap{background:var(--chip);border-radius:var(--r-l)}
-.row input,.panel input[type=range]{accent-color:var(--sel)}
-input[type=checkbox]{accent-color:var(--acc)}
-.minibtn,.foot button,.lnk{border-radius:var(--r-s);border-color:var(--line);color:var(--ink)}
-.filebtn{background:var(--acc);color:var(--acc-ink);border-radius:var(--r-s);font-weight:600}
-.sel{border-radius:var(--r-s);background:var(--chip)}
-.row output,.q-l output{font-family:var(--head);font-weight:600}
-#ratio{font-family:var(--head);font-weight:700;letter-spacing:.01em}
-/* 3D 화면 둘레 조작부: blue hour (남색 종이, 신문 용지색 글자, 분홍 강조) */
-.view{background:#1b1d21}
-.pill{background:rgba(20,36,58,.82);color:var(--paper);border-color:rgba(245,240,230,.1);border-radius:var(--r-m)}
-.pill-btn[aria-pressed=true],.pill-btn[aria-expanded=true]{background:var(--paper);color:var(--night);font-weight:600}
-@media(hover:hover){.pill-btn:not([aria-pressed=true]):not([aria-expanded=true]):hover{background:rgba(33,52,77,.95)}}
-.cambar{background:var(--night);color:var(--paper);border-top:1px solid var(--nline)}
-.cambar button,.save{border-color:var(--nline);color:var(--paper);border-radius:var(--r-s)}
-#saveCam{background:var(--pink);border-color:var(--pink);color:var(--night);font-weight:600}
-.saves .empty,.save .load small,.save .del{color:var(--nmute)}
-.ctx,.addmenu,dialog.dlg{background:rgba(20,36,58,.96);color:var(--paper);border:1px solid var(--nline);border-radius:var(--r-l)}
-.ctx-h b,.dlg .ctx-h b{font-family:var(--head);font-weight:700;font-size:15px}
-.ctx-h button,.dlg .ctx-h button{background:var(--night2);color:var(--paper);border-radius:var(--r-s)}
-.ctx-m button{border-color:var(--nline);border-radius:var(--r-m)}
-.ctx-sub,.chips button,.chipbtn{border-color:var(--nline);border-radius:var(--r-s);color:var(--paper)}
-.chips button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--night)}
-.addmenu button{background:var(--night2);border-radius:var(--r-s);color:var(--paper)}
-.ctx-tip,.dlg-msg,.q-l,.fold summary,#ctxAdj .row output,#ctxPhRows .row output,.q-l output{color:var(--nmute)}
-.qcam input[type=range],#ctxPhRows input[type=range]{accent-color:var(--pink)}
-.dlg-in{background:var(--night2);border-color:var(--nline);color:var(--paper);border-radius:var(--r-s)}
-.dlg-act button{background:var(--pink);color:var(--night);border-radius:var(--r-s)}
-.dlg-act .sec{background:transparent;color:var(--paper);box-shadow:inset 0 0 0 1px var(--nline)}
-@media(hover:hover){.chips button:not([aria-pressed=true]):hover,.ctx-sub:hover,.cambar button:hover,.addmenu button:not(:disabled):hover{background:rgba(245,240,230,.08)}}
-:where(.view,.cambar,.ctx,dialog) :focus-visible{outline-color:var(--pink)}
+/* ---------- Web Interface Guidelines (vercel-labs) 반영 ---------- */
+button,input,select,label,summary,.chipbtn{touch-action:manipulation}
+input,select,label{-webkit-tap-highlight-color:transparent}
+@media(pointer:fine){html{overscroll-behavior:none}}
+.panel,.ctx,.qcam,.saves,dialog.dlg{overscroll-behavior:contain}
+/* 노치·홈 바 안전 영역 */
+.hud{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+.cambar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.panel{padding-bottom:max(32px,calc(env(safe-area-inset-bottom) + 20px))}
+@media(min-width:900px){.panel{padding-right:max(20px,env(safe-area-inset-right))}}
+/* iOS가 입력 칸에 초점 줄 때 확대하지 않도록 16px */
+@media(max-width:899px){.sel,.dlg-in{font-size:16px}}
+/* 건너뛰기 링크: 키보드로 처음 Tab 하면 나타남 */
+.skip{position:fixed;left:12px;top:12px;z-index:50;padding:10px 14px;border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:var(--sh-3);transform:translateY(-200%)}
+.skip:focus-visible{transform:none}
+.panel:focus{outline:none}.panel:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+/* 겹친 모서리는 같은 중심(바깥 반지름 = 안쪽 반지름 + 여백) */
+.ctx{border-radius:18px}.ctx-m button,.ctx-h button,.ctx-sub{border-radius:8px}
+.addmenu{border-radius:18px}.addmenu button{border-radius:10px}
+.tabs button{border-radius:8px}
+.ctx{transform-origin:top left}.addmenu{transform-origin:top left}
+/* 되돌리기 알림 */
+.toast{position:fixed;left:50%;bottom:max(16px,calc(env(safe-area-inset-bottom) + 12px));z-index:30;translate:-50% 0;display:flex;align-items:center;gap:12px;
+  padding:8px 8px 8px 16px;border-radius:14px;background:rgba(22,22,24,.94);color:#f2f2f2;font-size:14px;box-shadow:var(--sh-3);border:1px solid rgba(255,255,255,.1);opacity:1;transform:none;
+  transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease),display var(--dur) allow-discrete}
+.toast[hidden]{display:none;opacity:0;transform:translateY(8px)}
+@starting-style{.toast:not([hidden]){opacity:0;transform:translateY(8px)}}
+.toast button{border:0;border-radius:8px;min-height:36px;padding:0 12px;background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+@media(hover:hover){.toast button:hover{background:rgba(255,255,255,.24)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{transition:none!important;animation:none!important}button:active{transform:none!important}}
 </style>
 </head>
 <body>
+<a class="skip" href="#panel" data-t>조절판으로 건너뛰기</a>
 <div class="app">
   <div class="left">
   <div class="view" id="view">
     <svg class="ov" id="ov"></svg>
-    <div class="pill caminfo" id="camInfo" hidden></div>
+    <div class="pill caminfo" id="camInfo" translate="no" hidden></div>
     <div class="focusbox" id="focusBox" hidden></div>
     <div class="hud">
       <span class="pill" id="ratio" data-t>키:필 —</span>
@@ -309,7 +286,7 @@ input[type=checkbox]{accent-color:var(--acc)}
     <button id="photoBtn" data-t>사진 저장</button>
   </div>
   </div>
-  <aside class="panel">
+  <aside class="panel" id="panel" tabindex="-1" aria-label="조절판" data-ta="aria-label">
     <div class="top"><h1 data-t>라이팅 시뮬레이터</h1><select id="lang" class="sel" aria-label="Language"></select></div>
     <p class="sub" data-t>배치도에서 조명을 끌어 옮기면 그림자가 바로 바뀌어요.</p>
 
@@ -344,9 +321,9 @@ input[type=checkbox]{accent-color:var(--acc)}
       <p class="note"><span data-t>인물 윤곽:</span> <a href="https://huggingface.co/onnx-community/ormbg-ONNX">ormbg</a> (Apache-2.0)</p>
     </div>
     <div class="line" style="margin:4px 0 0;min-height:0"><span data-t>자세</span></div><div class="seg" id="poseSeg"></div>
-    <div class="line"><span data-t>관절</span><select id="jointSel" class="sel"></select></div>
+    <div class="line"><label for="jointSel" data-t>관절</label><select id="jointSel" class="sel"></select></div>
     <div id="jointCtrls"></div>
-    <p class="note" id="poseNote" data-t>왼쪽·오른쪽은 인형 기준이에요. 3D 화면의 마네킹 메뉴 → 자세에서 팔다리를 직접 잡아 움직일 수도 있어요. 흉상은 자세를 바꿀 수 없어요. 얼굴 방향·고개·몸 방향은 아래 "전체"에 있어요.</p>
+    <p class="note" id="poseNote" data-t>왼쪽·오른쪽은 인형 기준이에요. 3D 화면의 마네킹 메뉴 → 자세에서 팔다리를 직접 잡아 움직일 수도 있어요. 흉상은 자세를 바꿀 수 없어요. 얼굴 방향·고개·몸 방향은 아래 “전체”에 있어요.</p>
 
     <h2 data-t>카메라</h2>
     <div class="line" style="margin:4px 0 0;min-height:0"><span data-t>화면비</span></div><div class="seg" id="arSeg"></div>
@@ -380,6 +357,7 @@ input[type=checkbox]{accent-color:var(--acc)}
   </aside>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastUndo" data-t>되돌리기</button></div>
 <dialog class="dlg" id="dlg" aria-labelledby="dlgT" closedby="any">
   <div class="ctx-h"><b id="dlgT"></b><button id="dlgClose" aria-label="닫기" data-ta="aria-label">✕</button></div>
   <p class="dlg-msg" id="dlgMsg"></p>
@@ -473,16 +451,16 @@ const GBASE={sun:{on:false,az:60,el:35,pow:60,col:'#fff4e6'},ph:{keep:70,flat:30
 const STOPS=[1.2,1.4,1.8,2,2.8,4,5.6,8,11,16];
 const AR={'2:3':[2,3],'3:2':[3,2],'4:5':[4,5],'1:1':[1,1],'16:9':[16,9]};
 const GRIDS={off:'끔',thirds:'3분할',phi:'황금비',cross:'십자'};
-const PHCTRL=[['keep','원래 빛',0,100,1,v=>v+'%'],['flat','기존 그림자 펴기',0,100,1,v=>v+'%'],['relief','입체감',0,100,1,v=>v+'%'],['size','사진 크기',.3,2,.01,v=>(+v).toFixed(2)+' m']];
+const PHCTRL=[['keep','원래 빛',0,100,1,v=>v+'%'],['flat','기존 그림자 펴기',0,100,1,v=>v+'%'],['relief','입체감',0,100,1,v=>v+'%'],['size','사진 크기',.3,2,.01,v=>(+v).toFixed(2)+' m']];
 const SUNCTRL=[['az','방향',-180,180,1,v=>`${v}°`],['el','고도',2,89,1,v=>`${v}°`],['pow','세기',0,100,1,v=>`${v}%`]];
 const SUNCOL=[['한낮','#fff4e6'],['골든 아워','#ffc27a'],['석양','#ff9452'],['흐린 날','#e6eeff']];
 const JCTRL=[['x','앞뒤 굽힘'],['y','비틀기'],['z','옆으로']];
 const CAMCTRL=[
   ['f','렌즈',24,200,1,v=>`${v}mm`],
   ['Ni','조리개',0,STOPS.length-1,1,i=>`f/${STOPS[i]}`],
-  ['fd','초점 거리',.3,6,.01,v=>`${(+v).toFixed(2)} m`],
-  ['h','카메라 높이',.3,2.4,.01,v=>`${(+v).toFixed(2)} m`],
-  ['dist','카메라 거리',.5,4.5,.05,v=>`${(+v).toFixed(2)} m`],
+  ['fd','초점 거리',.3,6,.01,v=>`${(+v).toFixed(2)} m`],
+  ['h','카메라 높이',.3,2.4,.01,v=>`${(+v).toFixed(2)} m`],
+  ['dist','카메라 거리',.5,4.5,.05,v=>`${(+v).toFixed(2)} m`],
   ['az','카메라 방향',-180,180,1,v=>`${v}°`]
 ];
 
@@ -492,7 +470,7 @@ const NEWL={on:true,az:-90,el:25,d:2,pow:50,size:50,col:'#ffffff',yaw:0,pitch:0}
 // 반사판: 위치는 조명과 같은 방식(방향·높이·거리 + 겨눔). size=지름 cm
 const NEWR={az:-45,el:-15,d:.8,size:80,mat:'white',yaw:0,pitch:0};
 const RMATS={white:['흰색','#f2f2ef',.9,.85],silver:['은색','#d7dbe2',.35,.9],gold:['금색','#e3ac4a',.35,.7],black:['검정(빛 막기)','#161616',1,.03]}; // [이름,표시 색,거칠기,반사율]
-const RCTRL=[['az','방향',-180,180,1,v=>`${v}°`],['el','높이',-60,60,1,v=>`${v}°`],['d','거리',.3,3,.05,v=>`${(+v).toFixed(2)} m`],['size','크기',30,150,5,v=>`${v} cm`]];
+const RCTRL=[['az','방향',-180,180,1,v=>`${v}°`],['el','높이',-60,60,1,v=>`${v}°`],['d','거리',.3,3,.05,v=>`${(+v).toFixed(2)} m`],['size','크기',30,150,5,v=>`${v} cm`]];
 const MAXR=4,validR=k=>typeof k==='string'&&/^r\d{1,3}$/.test(k);
 const rname=k=>tr('반사판 {0}',(st[k]&&st[k].n)||'');
 const validId=k=>typeof k==='string'&&/^(key|fill|rim|l\d{1,3})$/.test(k);
@@ -524,7 +502,7 @@ const sizeLabel=v=>`${tr(sizeName(v))} · ${Math.round(sizeM(v)*100)}cm`;
 const CTRL=[
   ['az','방향',-180,180,1,v=>`${v}°`],
   ['el','높이',-40,85,1,v=>`${v}°`],
-  ['d','거리',0.5,4,0.05,v=>`${(+v).toFixed(2)} m`],
+  ['d','거리',0.5,4,0.05,v=>`${(+v).toFixed(2)} m`],
   ['pow','세기',0,100,1,v=>`${v}%`],
   ['size','크기',0,100,1,sizeLabel]
 ];
@@ -537,7 +515,7 @@ const GCTRL=[
 ];
 // 벽 재질: [이름, 색, 거칠기]. 반사율은 색의 밝기(선형 휘도)
 const MATS={gray:['회색 배경지','#8c8a86',.95],white:['흰 벽','#efede8',.9],black:['검은 천','#262626',1],concrete:['콘크리트','#a19e98',.95],wood:['나무 패널','#8a6848',.65]};
-const WCTRL=[['d','거리',.4,5,.05,v=>`${(+v).toFixed(2)} m`],['a','각도',-180,180,1,v=>`${v}°`]];
+const WCTRL=[['d','거리',.4,5,.05,v=>`${(+v).toFixed(2)} m`],['a','각도',-180,180,1,v=>`${v}°`]];
 const MAXW=4;
 const s2l=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4,l2s=c=>c<=.0031308?c*12.92:1.055*c**(1/2.4)-.055;
 const hexRGB=h=>[1,3,5].map(i=>s2l(parseInt(h.slice(i,i+2),16)/255));
@@ -555,7 +533,7 @@ function sanitize(o){
 }
 try{const sv=JSON.parse(localStorage.getItem('litesim1')||'null');if(sv&&typeof sv==='object'&&(sv.lids||sv.key))st=mergeState(sv)}catch(e){} // 표·상수가 다 정의된 뒤에 불러오기
 sanitize(st);
-const rowHTML=(p,[k,t,mn,mx,stp])=>`<label class="row"><span>${tr(t)}</span><output id="o${p}${k}"></output><input type="range" id="${p}${k}" min="${mn}" max="${mx}" step="${stp}"></label>`;
+const rowHTML=(p,[k,t,mn,mx,stp])=>`<label class="row"><span>${tr(t)}</span><output id="o${p}${k}" translate="no"></output><input type="range" id="${p}${k}" min="${mn}" max="${mx}" step="${stp}"></label>`;
 function buildRows(){
 $('#presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}">${tr(p.n)}</button>`).join('');
 $('#lightCtrls').innerHTML=CTRL.map(c=>rowHTML('c-',c)).join('');
@@ -1260,7 +1238,7 @@ function syncOutputs(){
   for(const pf of['h','x']){$(`#${pf}-bgOn`).checked=st.ph.bgOn!==false;$(`#${pf}-cut`).checked=!!st.ph.cut;$(`#${pf}-bgOn`).disabled=!st.ph.cut}
   $('#af').checked=st.cm.af;$('#dc').checked=st.cm.dc;
   {const c=st.cm,pr=(on)=>`aria-pressed="${on}"`;
-   $('#q-f').value=c.f;$('#oq-f').textContent=c.f+'mm';$('#q-fd').value=c.fd;$('#oq-fd').textContent=c.fd.toFixed(2)+' m'+(c.af?' · '+tr('얼굴 AF'):' · MF');
+   $('#q-f').value=c.f;$('#oq-f').textContent=c.f+'mm';$('#q-fd').value=c.fd;$('#oq-fd').textContent=c.fd.toFixed(2)+' m'+(c.af?' · '+tr('얼굴 AF'):' · MF');
    $('#oq-Ni').textContent='f/'+STOPS[c.Ni];$('#q-dc').checked=c.dc;$('#qAF').setAttribute('aria-pressed',c.af);
    $('#qF').innerHTML=[24,35,50,85,135,200].map(f=>`<button data-qf="${f}" ${pr(c.f===f)}>${f}</button>`).join('');
    $('#qN').innerHTML=[1.4,2,2.8,4,5.6,8,11].map(n=>`<button data-qn="${STOPS.indexOf(n)}" ${pr(STOPS[c.Ni]===n)}>f/${n}</button>`).join('');
@@ -1285,7 +1263,7 @@ function syncReflUI(){
   const ck=validR(pick3)?pick3:rsel;
   const mats=p=>Object.entries(RMATS).map(([k,[n]])=>`<button data-rmat="${k}" aria-pressed="${p.mat===k}">${tr(n)}</button>`).join('');
   if(rsel){const p=st[rsel];for(const [k,,,,,f] of RCTRL){$('#rp-'+k).value=p[k];$('#orp-'+k).textContent=f(p[k])}$('#rpMat').innerHTML=mats(p)}
-  if(validR(pick3)){const p=st[pick3];$('#rc-size').value=p.size;$('#orc-size').textContent=p.size+' cm';$('#rcMat').innerHTML=mats(p)}
+  if(validR(pick3)){const p=st[pick3];$('#rc-size').value=p.size;$('#orc-size').textContent=p.size+' cm';$('#rcMat').innerHTML=mats(p)}
 }
 function syncWallUI(){
   const n=st.walls.length,w=W();
@@ -1342,7 +1320,17 @@ function addLight(){
   let i=1;while(st.lids.includes('l'+i))i++;const k='l'+i,n=Math.max(0,...LIGHTS.map(x=>st[x].n||0))+1;
   st[k]={...clone(NEWL),az:freeAz(),n};st.lids=[...st.lids,k];syncLights();sel=k;syncUI();update();openCtx(k);
 }
-function delItem(k){
+// 되돌리기: 지우기·프리셋처럼 설정을 덮어쓰는 동작은 바로 실행하고 몇 초 동안 되돌릴 수 있게
+let undoT=0,undoFn=null;
+function undoable(msg,fn){
+  const snap=JSON.stringify(st);fn();
+  undoFn=()=>{if(pick3)closeCtx();st=sanitize(mergeState(JSON.parse(snap)));syncLights();syncUI();update()};
+  $('#toastMsg').textContent=msg;$('#toast').hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},6000);
+}
+$('#toastUndo').onclick=()=>{clearTimeout(undoT);$('#toast').hidden=true;const f=undoFn;undoFn=null;if(f)f()};
+function itemName(k){return validR(k)?rname(k):LIGHTS.includes(k)?(NAME[k]?tr(NAME[k]+' 조명'):lname(k)):k==='sun'?tr('태양광'):k==='wall'?tr('벽 {0}',wsel+1):''}
+function delItem(k){undoable(tr('{0} 삭제함',itemName(k)),()=>delNow(k))}
+function delNow(k){
   if(LIGHTS.includes(k)){st.lids=st.lids.filter(x=>x!==k);delete st[k]}
   else if(validR(k)){st.rids=st.rids.filter(x=>x!==k);delete st[k]}
   else if(k==='sun')st.sun.on=false;
@@ -1402,9 +1390,10 @@ document.addEventListener('click',e=>{
 });
 $('#presets').addEventListener('click',e=>{
   const b=e.target.closest('[data-p]');if(!b)return;const pr=PRESETS[+b.dataset.p];
-  for(const k of LIGHTS)if(!BASE[k])delete st[k];st.lids=['key','fill','rim'];
-  for(const k of st.lids)st[k]={...clone(BASE[k]),on:true,col:'#ffffff',...(pr[k]||{})};syncLights();
-  syncUI();update();
+  undoable(tr('{0} 프리셋 적용함',b.textContent),()=>{
+    for(const k of LIGHTS)if(!BASE[k])delete st[k];st.lids=['key','fill','rim'];
+    for(const k of st.lids)st[k]={...clone(BASE[k]),on:true,col:'#ffffff',...(pr[k]||{})};syncLights();
+    syncUI();update()});
 });
 $('#mqType').addEventListener('click',e=>{const b=e.target.closest('[data-mqt]');if(b){st.mq=b.dataset.mqt;update()}});
 $('#poseSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pose]');if(b){st.pose=clone(POSES[+b.dataset.pose].p);update()}});
