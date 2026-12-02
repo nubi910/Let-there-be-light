@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d1d1f">
-<title>라이팅 시뮬레이터</title>
+<title>조명 시뮬레이터</title>
+<script>
+/* Vercel Web Analytics: Vercel에 배포된 주소에서만 (GitHub Pages·githack·로컬에서는 스크립트가 없어서 불러오지 않음) */
+if(location.protocol.startsWith('http')&&!/(github\.io|githack\.com|localhost|127\.0\.0\.1)$/.test(location.hostname)){
+  window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
+  const s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s);
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -289,7 +296,7 @@ input,select,label{-webkit-tap-highlight-color:transparent}
   </div>
   </div>
   <aside class="panel" id="panel" tabindex="-1" aria-label="조절판" data-ta="aria-label">
-    <div class="top"><h1 data-t>라이팅 시뮬레이터</h1><select id="lang" class="sel" aria-label="Language"></select></div>
+    <div class="top"><h1 data-t>조명 시뮬레이터</h1><select id="lang" class="sel" aria-label="Language"></select></div>
     <p class="sub" data-t>배치도에서 조명을 끌어 옮기면 그림자가 바로 바뀌어요.</p>
 
     <h2 data-t>프리셋</h2>
@@ -383,7 +390,7 @@ const $=s=>document.querySelector(s);
 let lang=(()=>{try{const v=localStorage.getItem('litesim-lang');if(v&&LANGS[v])return v}catch(e){}const n=(navigator.language||'ko').slice(0,2).toLowerCase();return LANGS[n]?n:'en'})();
 const tr=(k,...a)=>{const d=lang!=='ko'&&I18N[lang];const v=(d&&d[k])||k;return a.length?v.replace(/\{(\d)\}/g,(m,i)=>a[+i]):v};
 function applyLang(){ // 화면에 고정된 문구 바꾸기. 원문(한국어)은 처음 한 번 data-ko에 보관
-  document.documentElement.lang=lang;document.title=tr('라이팅 시뮬레이터');
+  document.documentElement.lang=lang;document.title=tr('조명 시뮬레이터');
   for(const el of document.querySelectorAll('[data-t]')){if(!el.dataset.ko)el.dataset.ko=el.textContent.trim();el.textContent=tr(el.dataset.ko)}
   for(const el of document.querySelectorAll('[data-ta]')){const a=el.dataset.ta;if(!el.dataset.koa)el.dataset.koa=el.getAttribute(a);el.setAttribute(a,tr(el.dataset.koa))}
   $('#lang').innerHTML=Object.entries(LANGS).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('#lang').value=lang;
