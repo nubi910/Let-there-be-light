@@ -63,10 +63,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans
 .hint{right:110px;position:absolute;left:12px;bottom:10px;font-size:12px;color:rgba(255,255,255,.6);pointer-events:none}
 .cammove{position:absolute;right:max(12px,env(safe-area-inset-right));top:40%;translate:0 -50%;display:flex;flex-direction:column;gap:2px;padding:3px;z-index:3;border-radius:20px}
 .cammove[hidden]{display:none}
-/* 조이스틱: 왼쪽=이동(위아래 거리, 좌우 궤도), 오른쪽=방향(팬·틸트), ▲▼=높이(구면 위아래) */
+/* 조이스틱: 바닥 위 앞뒤좌우 이동(카메라가 보는 쪽 기준), ▲▼=높이만. 방향은 화면 끌기로 */
 .joy{position:absolute;bottom:76px;width:104px;height:104px;border-radius:50%;background:rgba(20,20,22,.38);border:1px solid rgba(255,255,255,.22);touch-action:none;z-index:3;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .joy[hidden],.joyh[hidden]{display:none}
-#joyL{left:max(16px,env(safe-area-inset-left))}#joyR{right:max(16px,env(safe-area-inset-right))}
+#joyL{left:max(16px,env(safe-area-inset-left))}
 .joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform 120ms var(--ease,ease)}
 .joy.on i{transition:none}
 .joy .jl{position:absolute;left:0;right:0;top:-18px;text-align:center;font-size:11px;color:rgba(255,255,255,.7);pointer-events:none}
@@ -250,7 +250,6 @@ input,select,label{-webkit-tap-highlight-color:transparent}
     <div class="hint" id="hint"></div>
     <div class="joy" id="joyL" hidden aria-hidden="true"><i></i><span class="jl" data-t>이동</span></div>
     <div class="joyh" id="joyH" hidden><button data-jh="1" aria-label="카메라 올리기" data-ta="aria-label">▲</button><button data-jh="-1" aria-label="카메라 내리기" data-ta="aria-label">▼</button></div>
-    <div class="joy" id="joyR" hidden aria-hidden="true"><i></i><span class="jl" data-t>방향</span></div>
     <div class="cammove pill" id="camMove" role="group" aria-label="카메라 끌기 동작" data-ta="aria-label" hidden>
       <button data-cmv="look" aria-pressed="true" data-t>각도</button><button data-cmv="orbit" aria-pressed="false" data-t>궤도</button><button data-cmv="dolly" aria-pressed="false" data-t>거리</button>
     </div>
@@ -271,7 +270,7 @@ input,select,label{-webkit-tap-highlight-color:transparent}
       <div class="q-l"><span data-t>끌기 방향 반전</span></div>
       <div class="line"><label class="q-c"><input type="checkbox" id="invX"> <span data-t>좌우</span></label><label class="q-c"><input type="checkbox" id="invY"> <span data-t>상하</span></label></div>
       <label class="q-c"><input type="checkbox" id="joyOn"> <span data-t>조이스틱 표시</span></label>
-      <p class="ctx-tip" data-t>키보드: W/S 다가가기·물러나기 · A/D 피사체 둘레 돌기 · R/F 높이 · 방향키 카메라 방향 · +/− 줌</p>
+      <p class="ctx-tip" data-t>키보드: W/A/S/D 바닥 위 앞뒤좌우 · R/F 높이 · 방향키 카메라 방향 · +/− 줌</p>
     </div>
     <div class="addmenu" id="addMenu" popover>
       <button data-add="light"><span data-t>조명</span><small id="addLightN"></small></button>
@@ -1260,7 +1259,8 @@ $('#camMove').addEventListener('click',e=>{const b=e.target.closest('[data-cmv]'
 function camHint(){$('#hint').textContent=tr('{0} · 핀치/휠: 줌 · 탭: 초점 맞추기 / 조명 메뉴',tr({look:'끌기: 카메라 방향',orbit:'끌기: 피사체 둘레를 둥글게',dolly:'위아래로 끌기: 피사체와 거리'}[camMv]))}
 for(const a of['x','y']){const el=$('#inv'+a.toUpperCase());el.checked=INV[a];el.onchange=()=>{INV[a]=el.checked;try{localStorage.setItem('litesim-inv',JSON.stringify(INV))}catch(e){}}}
 /* ---------- 키보드·조이스틱: 누르고 있는 동안 계속 움직임 (초당 속도) ----------
-   이동 y=거리(앞=다가감), 이동 x=피사체 둘레(궤도 좌우), 높이=궤도 위아래, 방향=팬·틸트, 줌=렌즈 */
+   이동=바닥 위 앞뒤좌우(위에서 봤을 때, 카메라가 보는 쪽이 앞), 높이=제자리에서 위아래만, 방향=팬·틸트, 줌=렌즈.
+   움직이는 동안 카메라가 보는 방향(세상 기준)은 그대로 둠 → 각도는 끌기로만 바뀜 */
 const DRV={move:[0,0],look:[0,0],up:0,zoom:0,keys:new Set()};
 const KEYMAP={KeyW:['move',1,-1],KeyS:['move',1,1],KeyA:['move',0,-1],KeyD:['move',0,1],KeyR:['up',0,1],KeyF:['up',0,-1],
   ArrowLeft:['look',0,-1],ArrowRight:['look',0,1],ArrowUp:['look',1,-1],ArrowDown:['look',1,1],Equal:['zoom',0,1],NumpadAdd:['zoom',0,1],Minus:['zoom',0,-1],NumpadSubtract:['zoom',0,-1]};
@@ -1277,12 +1277,22 @@ function driveStep(now){
     mx=clamp(k.move[0]+cv(DRV.move[0]),-1,1),my=clamp(k.move[1]+cv(DRV.move[1]),-1,1),lx=clamp(k.look[0]+cv(DRV.look[0]),-1,1),ly=clamp(k.look[1]+cv(DRV.look[1]),-1,1),
     up=clamp(k.up+DRV.up,-1,1),zm=clamp(k.zoom+DRV.zoom,-1,1);
   if(!camOn()||!(mx||my||lx||ly||up||zm)){drvOn=false;return}
-  const c=st.cm,o=camSph(c);
-  if(mx||up)c.az=Math.round(wrapA(c.az+mx*70*dt)*10)/10;                       // 궤도 좌우 70°/초
-  if(my||up||mx)setSph(c,o.R*Math.exp(my*.9*dt),o.el+up*.7*dt);               // 거리, 높이(구면 위아래)
-  if(lx||ly){c.pan=clamp(c.pan+lx*35*dt,-60,60);c.tilt=clamp(c.tilt-ly*25*dt,-45,45)}
+  const c=st.cm;
+  if(mx||my||up){
+    const [yw,pt]=camYawPitch(),P=camPos(),fx=Math.sin(yw),fz=Math.cos(yw),v=1.2*dt; // 1.2 m/초
+    P.x+=(-fz*mx+fx*-my)*v;P.z+=(fx*mx+fz*-my)*v;                                  // 오른쪽 = 앞 방향을 시계 방향으로 90°
+    let d=Math.hypot(P.x,P.z);if(d<D_MIN||d>D_MAX){const k=clamp(d,D_MIN,D_MAX)/Math.max(d,1e-6);P.x*=k;P.z*=k;d*=k}
+    c.az=Math.round(Math.atan2(P.x,P.z)/D2R*100)/100;c.dist=Math.round(d*1000)/1000;
+    if(up)c.h=Math.round(clamp(c.h+up*.6*dt,H_MIN,H_MAX)*1000)/1000;                // 0.6 m/초
+    keepAim(yw,pt);
+  }
+  if(lx||ly){c.pan=wrapA(c.pan+lx*35*dt);c.tilt=clamp(c.tilt-ly*25*dt,-80,80)}
   if(zm)c.f=Math.round(clamp(c.f*Math.exp(zm*.9*dt),24,200)*10)/10;
   update(false);requestAnimationFrame(driveStep);
+}
+function keepAim(yw,pt){ // 자리를 옮긴 뒤에도 세상 기준으로 같은 쪽을 보도록 팬·틸트를 다시 계산
+  const t=new THREE.Vector3(0,CAM_TY,0).sub(camPos()).normalize();
+  st.cm.pan=Math.round(wrapA((Math.atan2(t.x,t.z)-yw)/D2R)*100)/100;st.cm.tilt=Math.round(clamp((pt-Math.asin(t.y))/D2R,-80,80)*100)/100;
 }
 function joyStick(el,key){ // 동그란 판 안에서 손잡이 끌기, 놓으면 가운데로
   const knob=el.querySelector('i');let id=null;
@@ -1293,7 +1303,7 @@ function joyStick(el,key){ // 동그란 판 안에서 손잡이 끌기, 놓으�
   const end=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove('on');DRV[key]=[0,0];knob.style.transform='';save()};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
-joyStick($('#joyL'),'move');joyStick($('#joyR'),'look');
+joyStick($('#joyL'),'move');
 for(const b of $('#joyH').children){
   b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);b.classList.add('on');DRV.up=+b.dataset.jh;drive();e.preventDefault()});
   const end=()=>{if(!b.classList.contains('on'))return;b.classList.remove('on');DRV.up=0;save()};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
@@ -1301,7 +1311,7 @@ for(const b of $('#joyH').children){
 // 조이스틱 표시: 터치 기기면 기본으로 켬 (이 브라우저에 저장)
 let JOY=matchMedia('(pointer: coarse)').matches;try{const v=localStorage.getItem('litesim-joy');if(v!=null)JOY=v==='1'}catch(e){}
 $('#joyOn').checked=JOY;$('#joyOn').onchange=()=>{JOY=$('#joyOn').checked;try{localStorage.setItem('litesim-joy',JOY?'1':'0')}catch(e){}showJoy()};
-function showJoy(){const on=camOn()&&JOY;for(const id of['#joyL','#joyR','#joyH'])$(id).hidden=!on;$('#hint').hidden=on} // 조이스틱이 있으면 조작 안내 문구는 숨김
+function showJoy(){const on=camOn()&&JOY;for(const id of['#joyL','#joyH'])$(id).hidden=!on;$('#hint').hidden=on} // 조이스틱이 있으면 조작 안내 문구는 숨김
 function openQ(on){
   const q=$('#qcam');q.hidden=!on;$('#camReset').textContent=tr('카메라')+(on?' ▴':'');
   if(on){if(pick3)closeCtx();q.style.top=(document.querySelector('.hud').offsetHeight+18)+'px';q.style.right='12px';syncOutputs()}
@@ -1713,7 +1723,7 @@ view.addEventListener('pointermove',e=>{
     else if(e.pointerId===gs.id){const X=dx*ivx(),Y=dy*ivy(),c=st.cm;
       if(camMv==='orbit'){const o=gs.cam.sph;setSph(c,o.R,o.el+Y*.006);c.az=Math.round(wrapA(gs.cam.az-X*.3)*10)/10} // 화면을 잡고 돌리듯: 오른쪽으로 끌면 피사체가 오른쪽으로 돈다
       else if(camMv==='dolly'){const o=gs.cam.sph;setSph(c,o.R*Math.exp(Y*.004),o.el)}                       // 위로 밀면 다가감
-      else{const dpp=cam.fov/view.clientHeight;c.pan=clamp(gs.cam.pan-X*dpp,-60,60);c.tilt=clamp(gs.cam.tilt+Y*dpp,-45,45)}}
+      else{const dpp=cam.fov/view.clientHeight;c.pan=wrapA(gs.cam.pan-X*dpp);c.tilt=clamp(gs.cam.tilt+Y*dpp,-80,80)}}
     else return;
     update(false);return;
   }
@@ -1724,7 +1734,7 @@ view.addEventListener('pointermove',e=>{
     if(ptrs.size>=2&&gs.pinch){const[a,b]=[...ptrs.values()];setSph(c,o.R*gs.pinch/Math.max(Math.hypot(a.x-b.x,a.y-b.y),1),o.el)}
     else if(e.pointerId!==gs.id)return;
     else if(mode==='move'){c.az=Math.round(wrapA(gs.p.az+gs.sx*X*.35));setSph(c,o.R,o.el-Y*.006)} // 피사체와 거리 유지하며 구면 위로
-    else{c.pan=clamp(gs.p.pan+gs.sx*X*.25,-60,60);c.tilt=clamp(gs.p.tilt-Y*.25,-45,45)}
+    else{c.pan=wrapA(gs.p.pan+gs.sx*X*.25);c.tilt=clamp(gs.p.tilt-Y*.25,-80,80)}
     update(false);return;
   }
   if(isMq()){
