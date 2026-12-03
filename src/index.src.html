@@ -80,7 +80,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .pill-btn[aria-pressed=true]{background:rgba(36,87,230,.92)}
 .ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ov-mask{fill:rgba(0,0,0,.55)}.ov-frame{fill:none;stroke:rgba(255,255,255,.75);stroke-width:1}.ov-grid{stroke:rgba(255,255,255,.45);stroke-width:1}
-.caminfo{position:absolute;transform:translate(-50%,-100%);font-size:12px;padding:4px 10px;pointer-events:none}
+.caminfo{position:absolute;transform:translate(-50%,-100%);font-size:12px;padding:4px 10px;pointer-events:none;width:max-content;max-width:calc(100% - 16px);white-space:normal;text-align:center}
 .caminfo[hidden],.focusbox[hidden]{display:none}
 .focusbox{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid #ffd21f;border-radius:4px;pointer-events:none}
 .chipbtn{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.22);border-radius:999px;min-height:34px;padding:0 10px;font-size:12px;cursor:pointer}
@@ -262,6 +262,11 @@ input,select,label{-webkit-tap-highlight-color:transparent}
       <div class="chips" id="qF"></div><input type="range" id="q-f" min="24" max="200" step="1">
       <div class="q-l"><span data-t>조리개</span><output id="oq-Ni"></output></div>
       <div class="chips" id="qN"></div>
+      <div class="q-l"><span>ISO</span><output id="oq-Ii"></output></div><input type="range" id="q-Ii" min="0" max="24" step="1">
+      <div class="q-l"><span data-t>셔터</span><output id="oq-Si"></output></div><input type="range" id="q-Si" min="0" max="9" step="1">
+      <div class="q-l"><span data-t>노출계</span><output id="oq-meter"></output></div>
+      <div class="chips"><button id="qMN" data-t>조리개로 맞추기</button><button id="qMI" data-t>ISO로 맞추기</button></div>
+      <p class="ctx-tip" data-t>얼굴에서 카메라 쪽으로 잰 입사광 기준이에요. 스트로보는 셔터와 상관없고(1/250보다 빠르면 고속 동조로 약해짐), 해·주변광은 셔터가 느릴수록 밝아져요.</p>
       <div class="q-l"><span data-t>초점</span><output id="oq-fd"></output></div>
       <div class="chips"><button id="qAF" data-t>얼굴 AF</button></div><input type="range" id="q-fd" min=".3" max="6" step=".01">
       <div class="q-l"><span data-t>화면비</span></div><div class="chips" id="qAR"></div>
@@ -302,7 +307,7 @@ input,select,label{-webkit-tap-highlight-color:transparent}
       <div id="ctxSun" hidden><div id="ctxSunRows"></div><div class="q-l"><span data-t>색</span></div><div class="chips sunCol"></div></div>
       <div id="ctxWall" hidden></div>
       <div id="ctxAdj" hidden>
-        <label class="row"><span data-t>세기</span><output id="oa-pow"></output><input type="range" id="a-pow" min="0" max="100" step="1"></label>
+        <label class="row"><span data-t>세기</span><output id="oa-pw"></output><input type="range" id="a-pw" min="-24" max="0" step="1"></label>
         <div class="q-l"><span data-t>종류</span></div><div class="chips" id="aMod"></div>
         <label class="row"><span data-t>크기</span><output id="oa-size"></output><input type="range" id="a-size" min="0" max="100" step="1"></label>
         <div class="line"><label><input type="checkbox" id="a-on"> <span data-t>켜기</span></label><label><span data-t>색</span> <input type="color" id="a-col"></label></div>
@@ -459,17 +464,17 @@ let LIGHTS=['key','fill','rim'];const MAXL=6;
 const NAME={key:'키',fill:'필',rim:'림'};
 
 const BASE={
-  key:{on:true,az:45,el:40,d:1.5,pow:75,size:35,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false},
-  fill:{on:true,az:-45,el:10,d:2.2,pow:30,size:80,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false},
-  rim:{on:true,az:150,el:30,d:1.8,pow:50,size:15,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false}
+  key:{on:true,az:45,el:40,d:1.5,pw:-12,size:35,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false},
+  fill:{on:true,az:-45,el:10,d:2.2,pw:-16,size:80,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false},
+  rim:{on:true,az:150,el:30,d:1.8,pw:-14,size:15,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false}
 };
 const PRESETS=[
-  {n:'렘브란트',key:{az:45,el:40,d:1.5,pow:75,size:35},fill:{az:-45,el:10,d:2.5,pow:12,size:80},rim:{on:false}},
-  {n:'루프',key:{az:30,el:30,d:1.6,pow:70,size:45},fill:{az:-35,el:5,d:2.4,pow:18,size:85},rim:{az:160,el:35,d:1.8,pow:45,size:15}},
-  {n:'버터플라이',key:{az:0,el:45,d:1.4,pow:70,size:50,mod:'beauty'},fill:{az:0,el:-25,d:1.1,pow:14,size:60},rim:{on:false}},
-  {n:'스플릿',key:{az:90,el:5,d:1.4,pow:70,size:25},fill:{on:false},rim:{on:false}},
-  {n:'클램쉘',key:{az:0,el:40,d:1.3,pow:65,size:70},fill:{az:0,el:-30,d:1.1,pow:30,size:70},rim:{az:180,el:35,d:1.8,pow:50,size:15}},
-  {n:'컬러 젤',key:{az:25,el:30,d:1.6,pow:50,size:50},fill:{az:-120,el:15,d:1.5,pow:65,size:15,col:'#3fa9ff'},rim:{az:120,el:15,d:1.5,pow:65,size:15,col:'#ff4fa0'}}
+  {n:'렘브란트',key:{az:45,el:40,d:1.5,pw:-12,size:35},fill:{az:-45,el:10,d:2.5,pw:-20,size:80},rim:{on:false}},
+  {n:'루프',key:{az:30,el:30,d:1.6,pw:-12,size:45},fill:{az:-35,el:5,d:2.4,pw:-18,size:85},rim:{az:160,el:35,d:1.8,pw:-14,size:15}},
+  {n:'버터플라이',key:{az:0,el:45,d:1.4,pw:-12,size:50,mod:'beauty'},fill:{az:0,el:-25,d:1.1,pw:-19,size:60},rim:{on:false}},
+  {n:'스플릿',key:{az:90,el:5,d:1.4,pw:-12,size:25},fill:{on:false},rim:{on:false}},
+  {n:'클램쉘',key:{az:0,el:40,d:1.3,pw:-13,size:70},fill:{az:0,el:-30,d:1.1,pw:-16,size:70},rim:{az:180,el:35,d:1.8,pw:-14,size:15}},
+  {n:'컬러 젤',key:{az:25,el:30,d:1.6,pw:-14,size:50},fill:{az:-120,el:15,d:1.5,pw:-13,size:15,col:'#3fa9ff'},rim:{az:120,el:15,d:1.5,pw:-13,size:15,col:'#ff4fa0'}}
 ];
 /* 데생 인형 자세 프리셋: 관절별 [x,y,z]도. x=앞뒤 굽힘, y=비틀기, z=옆으로. 왼쪽/오른쪽은 인형 기준 */
 const POSES=[
@@ -482,9 +487,16 @@ const POSES=[
 ];
 const MQTYPES={bust:'흉상',torso:'토르소',upper:'상반신 전체',thigh:'허벅지까지',knee:'무릎 아래까지',full:'전신',photo:'사진'};
 const JOINTS=[['pelvis','골반'],['spine','허리'],['chest','가슴'],['neck','목'],['shoulderL','왼쪽 어깨'],['elbowL','왼쪽 팔꿈치'],['wristL','왼쪽 손목'],['shoulderR','오른쪽 어깨'],['elbowR','오른쪽 팔꿈치'],['wristR','오른쪽 손목'],['hipL','왼쪽 고관절'],['kneeL','왼쪽 무릎'],['ankleL','왼쪽 발목'],['hipR','오른쪽 고관절'],['kneeR','오른쪽 무릎'],['ankleR','오른쪽 발목']];
-const GBASE={sun:{on:false,az:60,el:35,pow:60,col:'#fff4e6'},ph:{keep:70,flat:30,relief:35,size:1,cut:true,bgOn:true},mq:'bust',bodyTurn:0,pose:JSON.parse(JSON.stringify(POSES[0].p)),amb:12,exp:0,turn:0,tilt:0,bg:'#8c8a86',walls:[{d:1.4,a:0,col:'#8c8a86',mat:'gray'}],
-  cm:{on:true,az:0,dist:1.7,h:1.56,pan:0,tilt:0,f:85,Ni:4,fd:1.6,af:true,ar:'2:3',grid:'thirds',dc:false}};
+const GBASE={sun:{on:false,az:60,el:35,pow:60,col:'#fff4e6'},ph:{keep:70,flat:30,relief:35,size:1,cut:true,bgOn:true},mq:'bust',bodyTurn:0,pose:JSON.parse(JSON.stringify(POSES[0].p)),amb:12,v:2,turn:0,tilt:0,bg:'#8c8a86',walls:[{d:1.4,a:0,col:'#8c8a86',mat:'gray'}],
+  cm:{on:true,az:0,dist:1.7,h:1.56,pan:0,tilt:0,f:85,Ni:4,Ii:3,Si:3,fd:1.6,af:true,ar:'2:3',grid:'thirds',dc:false}};
 const STOPS=[1.2,1.4,1.8,2,2.8,4,5.6,8,11,16];
+/* 카메라 노출. 기본 ISO 100 · f/2.8 · 1/125가 예전 화면 밝기와 같아요. ISO는 1/3스톱, 셔터는 1스톱 간격
+   스트로보: 조리개·ISO만 영향 (1/250보다 빠르면 고속 동조라 약해짐). 해·주변광·사진 원래 빛: 셔터도 영향 */
+const ISOS=[50,64,80,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800],ISO0=3;
+const SHS=[15,30,60,125,250,500,1000,2000,4000,8000],SH0=3,SYNC=4; // 1/n초. 1/250 = 스트로보 동조 한계
+const SUN_LUX=100; // 해 100% = 맑은 날 직사광 (Sunny 16: ISO 100 · 1/125 · f/16이 적정)
+const FULL=156; // 조명 최대 광량(cd). 기본 키 1/16 = 예전 75%
+const pwLabel=t=>{const s=t/3,b=Math.floor(s+1e-9),fr=Math.round((s-b)*3);return `1/${2**-b}`+(fr?` +${fr===1?'0.3':'0.7'}`:'')};
 const AR={'2:3':[2,3],'3:2':[3,2],'4:5':[4,5],'1:1':[1,1],'16:9':[16,9]};
 const GRIDS={off:'끔',thirds:'3분할',phi:'황금비',cross:'십자'};
 const PHCTRL=[['keep','원래 빛',0,100,1,v=>v+'%'],['flat','기존 그림자 펴기',0,100,1,v=>v+'%'],['relief','입체감',0,100,1,v=>v+'%'],['size','사진 크기',.3,2,.01,v=>(+v).toFixed(2)+' m']];
@@ -494,6 +506,8 @@ const JCTRL=[['x','앞뒤 굽힘'],['y','비틀기'],['z','옆으로']];
 const CAMCTRL=[
   ['f','렌즈',24,200,1,v=>`${v}mm`],
   ['Ni','조리개',0,STOPS.length-1,1,i=>`f/${STOPS[i]}`],
+  ['Ii','ISO',0,ISOS.length-1,1,i=>`ISO ${ISOS[i]}`],
+  ['Si','셔터',0,SHS.length-1,1,i=>`1/${SHS[i]}`],
   ['fd','초점 거리',.3,6,.01,v=>`${(+v).toFixed(2)} m`],
   ['h','카메라 높이',.3,2.4,.01,v=>`${(+v).toFixed(2)} m`],
   ['dist','카메라 거리',.5,4.5,.05,v=>`${(+v).toFixed(2)} m`],
@@ -502,7 +516,7 @@ const CAMCTRL=[
 
 const clone=o=>JSON.parse(JSON.stringify(o));
 function fresh(){const s={...clone(GBASE),lids:['key','fill','rim'],rids:[]};for(const k of s.lids)s[k]=clone(BASE[k]);return s}
-const NEWL={on:true,az:-90,el:25,d:2,pow:50,size:50,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false};
+const NEWL={on:true,az:-90,el:25,d:2,pw:-14,size:50,col:'#ffffff',yaw:0,pitch:0,mod:'softbox',beam:false};
 // 반사판: 위치는 조명과 같은 방식(방향·높이·거리 + 겨눔). size=지름 cm
 const NEWR={az:-45,el:-15,d:.8,size:80,mat:'white',yaw:0,pitch:0};
 const RMATS={white:['흰색','#f2f2ef',.9,.85],silver:['은색','#d7dbe2',.35,.9],gold:['금색','#e3ac4a',.35,.7],black:['검정(빛 막기)','#161616',1,.03]}; // [이름,표시 색,거칠기,반사율]
@@ -527,6 +541,13 @@ function mergeState(sv){
   o.walls=Array.isArray(sv.walls)?sv.walls.filter(w=>w&&typeof w==='object').slice(0,MAXW).map(w=>({...b.walls[0],...w})):
     [{d:sv.wallD??1.4,a:sv.wallA??0,col:okHex(sv.bg)?sv.bg:'#8c8a86',mat:'gray'}];
   delete o.wallD;delete o.wallA;
+  if(!(sv.v>=2)){ // 예전 형식: 조명 세기 %(100% = 13cd), 노출 보정 EV, 해 100% = 8
+    for(const k of o.lids){const q=sv[k]||{};if(typeof q.pow==='number')o[k].pw=q.pow>0?Math.max(-24,Math.min(0,Math.round(3*Math.log2(q.pow/1200)))):-24}
+    o.cm.Ii=Math.max(0,Math.min(ISOS.length-1,ISO0+Math.round((+sv.exp||0)*3)));
+    if(typeof o.sun.pow==='number')o.sun.pow=Math.max(1,Math.round(o.sun.pow*8/SUN_LUX));
+    o.v=2;
+  }
+  for(const k of o.lids)delete o[k].pow;delete o.exp;
   return o;
 }
 let sel='key',pick3=null,mode=null;
@@ -556,12 +577,11 @@ const CTRL=[
   ['az','방향',-180,180,1,v=>`${v}°`],
   ['el','높이',-40,85,1,v=>`${v}°`],
   ['d','거리',0.5,4,0.05,v=>`${(+v).toFixed(2)} m`],
-  ['pow','세기',0,100,1,v=>`${v}%`],
+  ['pw','세기',-24,0,1,pwLabel],
   ['size','크기',0,100,1,sizeLabel]
 ];
 const GCTRL=[
   ['amb','주변광',0,100,1,v=>`${v}%`],
-  ['exp','노출',-2,2,0.1,v=>`${v>0?'+':''}${(+v).toFixed(1)} EV`],
   ['turn','얼굴 방향',-90,90,1,v=>`${v}°`],
   ['tilt','고개 숙임',-25,25,1,v=>`${v}°`],
   ['bodyTurn','몸 방향',-180,180,1,v=>`${v}°`],
@@ -784,7 +804,7 @@ function placePhotoBg(){ // 사진 정면에서 본 그대로 벽에 겹치도�
     const tt=WM[i].g.position.clone().sub(E).dot(nn)/dn;if(tt>L+.02&&tt<t){t=tt;wa=a;n=nn}}
   if(!n){phBg.visible=false;return}
   const k=t/L;phBg.position.copy(E).addScaledVector(dir,t).addScaledVector(n,.004);phBg.rotation.set(0,wa,0);phBg.scale.set(wM*k,hM*k,1);
-  phBgMat.emissiveIntensity=st.ph.keep/100;
+  phBgMat.emissiveIntensity=st.ph.keep/100*contR();
 }
 function buildPhotoMesh(){
   if(!PH.img||!PH.depth)return;
@@ -878,7 +898,7 @@ function fitPhotoCam(){ // 사진이 프레임을 채우도록 카메라를 정�
 function applyMq(){
   const t=st.mq in MQTYPES?st.mq:'bust',bust=t==='bust',ph=t==='photo';
   head.visible=body.visible=bust;rig.visible=!bust&&!ph;rigStand.visible=!bust&&!ph&&t!=='full';
-  photoG.visible=ph;for(const o of photoG.children)if(o!==photoMesh)o.visible=!!photoMesh;photoG.rotation.y=(st.bodyTurn||0)*D2R;photoMat.emissiveIntensity=st.ph.keep/100;
+  photoG.visible=ph;for(const o of photoG.children)if(o!==photoMesh)o.visible=!!photoMesh;photoG.rotation.y=(st.bodyTurn||0)*D2R;photoMat.emissiveIntensity=st.ph.keep/100*contR();
   $('#phBox').hidden=!ph;$('#phPrompt').hidden=!(ph&&!PH.img&&!PH.busy);$('#phBtn').setAttribute('aria-pressed',ph);
   J.shoulderL.visible=J.shoulderR.visible=t!=='torso';
   J.hipL.visible=J.hipR.visible=['thigh','knee','full'].includes(t);
@@ -900,7 +920,7 @@ const camPole=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,8),darkMat);
 const frus=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x8aabff,toneMapped:false,transparent:true,opacity:.75}));camObj.add(frus);
 const L={};
 /* 태양광: 방향광 + 전체 보기에서만 보이는 해 표시 (탭해서 메뉴) */
-const SUN_LUX=8,SUN_R=3.4;
+const SUN_R=3.4;
 const sunL=new THREE.DirectionalLight(0xffffff,0);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.02;sunL.shadow.radius=.0005;
 {const c=sunL.shadow.camera;c.left=c.bottom=-3;c.right=c.top=3;c.near=.5;c.far=20}
 sunL.target=target;scene.add(sunL);
@@ -995,6 +1015,10 @@ function irr(x,n,occ){ // 점 x(법선 n)에 들어오는 직접광 조도 rgb (
   if(sunL.visible&&sunL.intensity){const sd=sunDir(st.sun),cn=n.dot(sd);if(cn>0&&!(occ&&blocked(x,sd,30,occ))){const e=sunL.intensity*cn;E[0]+=e*sunL.color.r;E[1]+=e*sunL.color.g;E[2]+=e*sunL.color.b}}
   return E;
 }
+/* 노출계(입사광식): 얼굴 위치에서 카메라 쪽을 향해 잰 빛. M0 = 기본 장면(ISO 100 · f/2.8)의 값 = 적정 */
+const M0=3.0;
+const meterE=()=>{const x=target.position,n=camPos().sub(x).normalize();return lum(irr(x,n,null))+hemi.intensity*.55};
+const meterEV=()=>Math.log2(Math.max(meterE()*expF().f/M0,1e-6)); // 0=적정, +면 밝음
 let BN=null; // 표면 조각 목록 [{p,n,A,t1,t2,disc,r,rho,phi}]
 function buildBounce(){
   const P=[],walls=st.walls.map((w,i)=>({pos:WM[i].g.position,n:new THREE.Vector3(Math.sin(w.a*D2R),0,Math.cos(w.a*D2R))}));
@@ -1045,7 +1069,12 @@ function aimDir(p){
   return new THREE.Vector3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));
 }
 const aimPoint=p=>lightPos(p).add(aimDir(p).multiplyScalar(p.d));
-const intensity=p=>p.on?p.pow/100*13:0;
+const intensity=p=>p.on?FULL*2**(p.pw/3):0;
+function expF(){ // 노출 배율: f=스트로보, c=해·주변광처럼 계속 켜진 빛
+  const c=st.cm,k=2**((c.Ii-ISO0)/3)*(2.8/STOPS[c.Ni])**2,hss=c.Si>SYNC?.5*2**(SYNC-c.Si):1;
+  return{f:k*hss,c:k*2**(SH0-c.Si)};
+}
+const contR=()=>{const X=expF();return X.c/X.f}; // 렌더러 노출(스트로보 기준)에 곱해서 연속광 밝기 맞추기
 function beamGeo(o,p,D){ // 반지름 D의 구면 위에 원뿔 테두리: 넓게 퍼지는 랜턴도 길이가 그대로라 보기 좋음
   const a=o.s.angle,ai=a*(1-o.s.penumbra),v=[],N=48,ring=(ang,step)=>{for(let i=0;i<N;i+=step){const t0=i/N*Math.PI*2,t1=(i+1)/N*Math.PI*2;
     v.push(Math.sin(ang)*Math.cos(t0)*D,Math.sin(ang)*Math.sin(t0)*D,Math.cos(ang)*D,Math.sin(ang)*Math.cos(t1)*D,Math.sin(ang)*Math.sin(t1)*D,Math.cos(ang)*D)}};
@@ -1073,10 +1102,10 @@ function apply(){
     o.faceMat.color.set(p.col);
     o.stand.visible=p.on&&pos.y>.05;o.stand.scale.y=Math.max(pos.y,.01);o.stand.position.set(pos.x,pos.y/2,pos.z);
   }
-  {const u=st.sun,on=!!u.on;sunL.visible=on;sunL.intensity=on?u.pow/100*SUN_LUX:0;sunL.color.set(u.col);
+  {const u=st.sun,on=!!u.on;sunL.visible=on;sunL.intensity=on?u.pow/100*SUN_LUX*contR():0;sunL.color.set(u.col);
    sunL.position.copy(target.position).addScaledVector(sunDir(u),10);sunG.position.copy(sunPos(u));sunG.lookAt(cam.position);sunG.visible=on&&!camOn();}
-  hemi.intensity=st.amb/100*2;
-  renderer.toneMappingExposure=2**st.exp;
+  hemi.intensity=st.amb/100*2*contR();
+  renderer.toneMappingExposure=expF().f;
   head.rotation.y=(st.turn+(st.bodyTurn||0))*D2R;head.rotation.x=st.tilt*D2R;applyMq();
   floorMat.color.copy(linCol(st.bg));syncWalls();placePhotoBg();buildBounce();
   applyCam();updateCamObj();
@@ -1131,8 +1160,9 @@ function drawOv(){
   if(c.grid==='cross'){const cx=x+w/2,cy=y+h/2;o+=`<line class="ov-grid" x1="${f(cx-14)}" y1="${f(cy)}" x2="${f(cx+14)}" y2="${f(cy)}"/><line class="ov-grid" x1="${f(cx)}" y1="${f(cy-14)}" x2="${f(cx)}" y2="${f(cy+14)}"/>`}
   ov.innerHTML=o;
   info.style.left=(x+w/2)+'px';info.style.top=(y+h-8)+'px';
-  info.textContent=`${c.f}mm · f/${STOPS[c.Ni]} · ${tr('초점')} ${c.fd.toFixed(2)}m${c.af?' ('+tr('얼굴 AF')+')':' (MF)'} · ${c.ar}`;
+  info.textContent=`${c.f}mm · f/${STOPS[c.Ni]} · 1/${SHS[c.Si]} · ISO ${ISOS[c.Ii]} · ${tr('노출')} ${evTxt(meterEV())} · ${tr('초점')} ${c.fd.toFixed(2)}m${c.af?' ('+tr('얼굴 AF')+')':' (MF)'}`;
 }
+const evTxt=v=>(Math.abs(v)<.05?'±':v>0?'+':'−')+Math.abs(v).toFixed(1);
 function updateCamObj(){
   const on=!camOn();camObj.visible=camPole.visible=on;if(!on)return;
   const p=camPos(),[yw,pt]=camYawPitch();camObj.position.copy(p);
@@ -1330,7 +1360,7 @@ $('#qcam').addEventListener('click',e=>{
 });
 $('#qcam').addEventListener('input',e=>{
   const id=e.target.id,c=st.cm;
-  if(id==='q-f')c.f=+e.target.value;else if(id==='q-fd'){c.fd=+e.target.value;c.af=false}else if(id==='q-dc')c.dc=e.target.checked;else return;
+  if(id==='q-Ii')c.Ii=+e.target.value;else if(id==='q-Si')c.Si=+e.target.value;else if(id==='q-f')c.f=+e.target.value;else if(id==='q-fd'){c.fd=+e.target.value;c.af=false}else if(id==='q-dc')c.dc=e.target.checked;else return;
   update();
 });
 $('#camWide').onclick=()=>{setCamMode(false);openQ(false);const k=Math.max(1,1.3/cam.aspect);setCam(new THREE.Vector3(2.6*k,1.45+1.45*k,3.8*k),1.45)};
@@ -1400,15 +1430,15 @@ function syncOutputs(){
   $('#af').checked=st.cm.af;$('#dc').checked=st.cm.dc;
   {const c=st.cm,pr=(on)=>`aria-pressed="${on}"`;
    $('#q-f').value=c.f;$('#oq-f').textContent=c.f+'mm';$('#q-fd').value=c.fd;$('#oq-fd').textContent=c.fd.toFixed(2)+' m'+(c.af?' · '+tr('얼굴 AF'):' · MF');
-   $('#oq-Ni').textContent='f/'+STOPS[c.Ni];$('#q-dc').checked=c.dc;$('#qAF').setAttribute('aria-pressed',c.af);
+   $('#oq-Ni').textContent='f/'+STOPS[c.Ni];$('#q-Ii').value=c.Ii;$('#oq-Ii').textContent=ISOS[c.Ii];$('#q-Si').value=c.Si;$('#oq-Si').textContent='1/'+SHS[c.Si]+(c.Si>SYNC?' (HSS)':'');meterOut();$('#q-dc').checked=c.dc;$('#qAF').setAttribute('aria-pressed',c.af);
    $('#qF').innerHTML=[24,35,50,85,135,200].map(f=>`<button data-qf="${f}" ${pr(c.f===f)}>${f}</button>`).join('');
-   $('#qN').innerHTML=[1.4,2,2.8,4,5.6,8,11].map(n=>`<button data-qn="${STOPS.indexOf(n)}" ${pr(STOPS[c.Ni]===n)}>f/${n}</button>`).join('');
+   $('#qN').innerHTML=[1.4,2,2.8,4,5.6,8,11,16].map(n=>`<button data-qn="${STOPS.indexOf(n)}" ${pr(STOPS[c.Ni]===n)}>f/${n}</button>`).join('');
    $('#qAR').innerHTML=Object.keys(AR).map(a=>`<button data-ar="${a}" ${pr(c.ar===a)}>${a}</button>`).join('');
    $('#qGrid').innerHTML=Object.entries(GRIDS).map(([g,n])=>`<button data-grid="${g}" ${pr(c.grid===g)}${''}>${tr(n)}</button>`).join('');}
   $('#arSeg').innerHTML=Object.keys(AR).map(a=>`<button data-ar="${a}" aria-pressed="${st.cm.ar===a}">${a}</button>`).join('');
   $('#gridSeg').innerHTML=Object.entries(GRIDS).map(([g,n])=>`<button data-grid="${g}" aria-pressed="${st.cm.grid===g}">${tr(n)}</button>`).join('');
   drawOv();
-  if(LIGHTS.includes(pick3)){const p=st[pick3];$('#a-pow').value=p.pow;$('#oa-pow').textContent=p.pow+'%';$('#a-beam').checked=!!p.beam;$('#a-size').value=p.size;$('#oa-size').textContent=sizeLabel(p.size,p);$('#aMod').innerHTML=modChips(p);$('#a-col').value=p.col;$('#a-on').checked=p.on}
+  if(LIGHTS.includes(pick3)){const p=st[pick3];$('#a-pw').value=p.pw;$('#oa-pw').textContent=pwLabel(p.pw);$('#a-beam').checked=!!p.beam;$('#a-size').value=p.size;$('#oa-size').textContent=sizeLabel(p.size,p);$('#aMod').innerHTML=modChips(p);$('#a-col').value=p.col;$('#a-on').checked=p.on}
 }
 function wallHTML(p){ // 벽 조절 UI (패널 p='wp', 메뉴 p='wc')
   return (p==='wc'?`<div class="chips" id="wcSel"></div>`:'')+WCTRL.map(c=>rowHTML(p+'-',c)).join('')+
@@ -1454,6 +1484,11 @@ function ratio(){
   const r=(E(k)+E(f))/E(f);
   el.textContent=tr('키:필 {0}:1 · {1}스톱',r.toFixed(1),Math.log2(r).toFixed(1));
 }
+function meterOut(){ // 노출계: 지금 ISO·셔터에서 적정인 조리개와, 지금 설정이 몇 스톱 밝은지
+  const ev=meterEV(),n=STOPS[st.cm.Ni]*2**(ev/2);$('#oq-meter').textContent=`f/${n<10?n.toFixed(1):Math.round(n)} · ${tr('지금')} ${evTxt(ev)} EV`;
+}
+$('#qMN').onclick=()=>{const c=st.cm,n=STOPS[c.Ni]*2**(meterEV()/2);let bi=0;STOPS.forEach((v,i)=>{if(Math.abs(Math.log2(v/n))<Math.abs(Math.log2(STOPS[bi]/n)))bi=i});c.Ni=bi;update()};
+$('#qMI').onclick=()=>{const c=st.cm;c.Ii=clamp(c.Ii-Math.round(meterEV()*3),0,ISOS.length-1);update()};
 function update(saveNow=true){apply();syncOutputs();syncWallUI();syncReflUI();drawMap();ratio();if(saveNow)save()}
 
 $('#phBtn').onclick=()=>{
@@ -1676,7 +1711,7 @@ $('#ctx').addEventListener('input',e=>{
   if(e.target.id==='w-col'){st.bg=e.target.value;update();return}
   if(e.target.id==='y-pow'){st.sun.pow=+e.target.value;update();return}
   const p=st[pick3],id=e.target.id;if(!p)return;
-  if(id==='a-pow')p.pow=+e.target.value;else if(id==='a-size')p.size=+e.target.value;else if(id==='a-beam')p.beam=e.target.checked;
+  if(id==='a-pw')p.pw=+e.target.value;else if(id==='a-size')p.size=+e.target.value;else if(id==='a-beam')p.beam=e.target.checked;
   else if(id==='a-col')p.col=e.target.value;else if(id==='a-on'){p.on=e.target.checked;syncUI();glow()}
   else return;
   update();
