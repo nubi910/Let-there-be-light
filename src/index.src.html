@@ -312,6 +312,7 @@ input,select,label{-webkit-tap-highlight-color:transparent}
         <label class="row"><span data-t>크기</span><output id="oa-size"></output><input type="range" id="a-size" min="0" max="100" step="1"></label>
         <div class="line"><label><input type="checkbox" id="a-on"> <span data-t>켜기</span></label><label><span data-t>색</span> <input type="color" id="a-col"></label></div>
         <label class="q-c"><input type="checkbox" id="a-beam"> <span data-t>빛 범위 표시</span></label>
+        <label class="q-c"><input type="checkbox" id="a-boom"> <span data-t>붐 스탠드</span></label>
       </div>
     </div>
   </div>
@@ -344,6 +345,7 @@ input,select,label{-webkit-tap-highlight-color:transparent}
     </div>
     <div class="line" style="margin-top:0">
       <label><input type="checkbox" id="beam"> <span data-t>빛 범위 표시</span></label>
+      <label><input type="checkbox" id="boom"> <span data-t>붐 스탠드</span></label>
     </div>
     <div class="seg" id="modSeg" role="group" aria-label="조명 종류" data-ta="aria-label"></div>
     <div id="lightCtrls"></div>
@@ -941,13 +943,14 @@ function makeLight(k){
   const faceMat=new THREE.MeshBasicMaterial({color:0xffffff});
   scene.add(g);
   const stand=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,8),darkMat);scene.add(stand);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,1,8),darkMat),drop=arm.clone();scene.add(arm,drop); // 붐 팔·늘어뜨림
   const pick=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),new THREE.MeshBasicMaterial({visible:false}));scene.add(pick);
   const shell=new THREE.Group();shell.visible=false;g.add(shell);
   shell.material=new THREE.MeshBasicMaterial({side:THREE.BackSide,toneMapped:false});
   g.userData.k=pick.userData.k=k;
   // 빛 범위: 조명에서 피사체까지 원뿔(바깥=빛이 닿는 끝, 안쪽 점선=가장 밝은 부분)
   const beam=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({toneMapped:false,transparent:true,opacity:.8}));beam.visible=false;scene.add(beam);
-  L[k]={s,g,body,faceMat,stand,pick,aim,shell,beam,mod:null};
+  L[k]={s,g,body,faceMat,stand,arm,drop,pick,aim,shell,beam,mod:null};
 }
 // 조명 모양: 크기 1 기준 모형(앞이 +z). 테두리 강조(shell)는 몸통을 조금 키운 뒷면
 function lightModel(o,mod){
@@ -1054,7 +1057,7 @@ function sampleVpl(occ){ // 빛의 양에 비례해 표면 점 하나 고르고,
 function syncLights(){ // 상태의 조명 목록에 맞춰 3D 조명을 만들고 지우기
   LIGHTS=st.lids=(st.lids||[]).filter(k=>st[k]);
   for(const k of LIGHTS)if(!L[k])makeLight(k);
-  for(const k of Object.keys(L))if(!LIGHTS.includes(k)){const o=L[k];for(const x of[o.s,o.g,o.stand,o.pick,o.aim,o.beam])scene.remove(x);o.beam.geometry.dispose();o.s.shadow.map&&o.s.shadow.map.dispose();delete L[k]}
+  for(const k of Object.keys(L))if(!LIGHTS.includes(k)){const o=L[k];for(const x of[o.s,o.g,o.stand,o.arm,o.drop,o.pick,o.aim,o.beam])scene.remove(x);o.beam.geometry.dispose();o.s.shadow.map&&o.s.shadow.map.dispose();delete L[k]}
   if(!LIGHTS.includes(sel))sel=LIGHTS[0]||null;
 }
 syncLights();
@@ -1084,6 +1087,22 @@ function beamGeo(o,p,D){ // 반지름 D의 구면 위에 원뿔 테두리: 넓�
   o.beam.position.copy(o.g.position);o.beam.lookAt(o.aim.position);
   o.beam.material.color.set(p.col.toLowerCase()==='#ffffff'?'#ffd36a':p.col);
 }
+/* 스탠드: 피사체 바로 위(가로 BOOM_R 안)거나 붐을 켜면, 1.2m 바깥에 기둥을 세우고 팔을 뻗어 매닮 */
+const BOOM_R=.45,BOOM_L=1.2,_up=new THREE.Vector3(0,1,0),_rd=new THREE.Vector3();
+const useBoom=(p,pos)=>!!p.boom||Math.hypot(pos.x,pos.z)<BOOM_R;
+function rod(m,a,b){_rd.subVectors(b,a);const L=_rd.length();m.visible=L>.01;if(!m.visible)return;
+  m.scale.set(1,L,1);m.position.copy(a).addScaledVector(_rd,.5);m.quaternion.setFromUnitVectors(_up,_rd.divideScalar(L))}
+function standGeo(o,p,pos){
+  const on=p.on&&pos.y>.05,boom=on&&useBoom(p,pos);o.arm.visible=o.drop.visible=false;
+  if(!boom){o.stand.visible=on;o.stand.scale.y=Math.max(pos.y,.01);o.stand.position.set(pos.x,pos.y/2,pos.z);return}
+  const rh=Math.hypot(pos.x,pos.z),u=rh>.05?new THREE.Vector3(pos.x/rh,0,pos.z/rh):new THREE.Vector3(Math.sin(p.az*D2R),0,Math.cos(p.az*D2R)); // 바깥쪽
+  const cp=camPos(),cr=Math.hypot(cp.x,cp.z)||1,cx=cp.x/cr,cz=cp.z/cr;
+  if(u.x*cx+u.z*cz>.5){const sg=(u.x*cz-u.z*cx)<0?-1:1;u.set(cz*sg,0,-cx*sg)} // 카메라 쪽이면 옆으로 비켜 세움
+  const top=pos.y+.12,bx=pos.x+u.x*BOOM_L,bz=pos.z+u.z*BOOM_L;
+  o.stand.visible=true;o.stand.scale.y=top;o.stand.position.set(bx,top/2,bz);
+  rod(o.arm,new THREE.Vector3(bx+u.x*.35,top,bz+u.z*.35),new THREE.Vector3(pos.x,top,pos.z)); // 뒤로 조금 나온 쪽 = 균형추
+  rod(o.drop,new THREE.Vector3(pos.x,top,pos.z),pos);
+}
 const shadowFW=o=>2*Math.tan(o.s.angle*Math.min(1,60*D2R/o.s.angle));
 const lightSize=p=>{const[w,h]=lightWH(p);return Math.sqrt(w*h)};
 
@@ -1100,7 +1119,7 @@ function apply(){
     o.g.position.copy(pos);o.g.scale.setScalar(sm);o.g.lookAt(ap);o.g.visible=p.on;o.pick.position.copy(pos);
     o.beam.visible=!!(p.on&&p.beam&&!camOn());if(o.beam.visible)beamGeo(o,p,pos.distanceTo(ap));
     o.faceMat.color.set(p.col);
-    o.stand.visible=p.on&&pos.y>.05;o.stand.scale.y=Math.max(pos.y,.01);o.stand.position.set(pos.x,pos.y/2,pos.z);
+    standGeo(o,p,pos);
   }
   {const u=st.sun,on=!!u.on;sunL.visible=on;sunL.intensity=on?u.pow/100*SUN_LUX*contR():0;sunL.color.set(u.col);
    sunL.position.copy(target.position).addScaledVector(sunDir(u),10);sunG.position.copy(sunPos(u));sunG.lookAt(cam.position);sunG.visible=on&&!camOn();}
@@ -1412,7 +1431,10 @@ const endDrag=()=>{if(drag){drag=null;save()}};
 map.addEventListener('pointerup',endDrag);map.addEventListener('pointercancel',endDrag);
 
 /* ---------- UI ---------- */
+const boomBox=(el,p)=>{const pos=lightPos(p),auto=Math.hypot(pos.x,pos.z)<BOOM_R;el.checked=auto||!!p.boom;el.disabled=auto;
+  el.parentElement.title=auto?tr('피사체 바로 위라 자동으로 붐 스탠드를 써요'):''};
 function syncOutputs(){
+  if(sel&&st[sel])boomBox($('#boom'),st[sel]);
   if(sel)for(const [k,,,,,f] of CTRL){$('#c-'+k).value=st[sel][k];$('#oc-'+k).textContent=f(st[sel][k])}
   for(const [k,,,,,f] of GCTRL){$('#g-'+k).value=st[k];$('#og-'+k).textContent=f(st[k])}
   for(const [k,,,,,f] of CAMCTRL){$('#k-'+k).value=st.cm[k];$('#ok-'+k).textContent=f(st.cm[k])}
@@ -1438,7 +1460,7 @@ function syncOutputs(){
   $('#arSeg').innerHTML=Object.keys(AR).map(a=>`<button data-ar="${a}" aria-pressed="${st.cm.ar===a}">${a}</button>`).join('');
   $('#gridSeg').innerHTML=Object.entries(GRIDS).map(([g,n])=>`<button data-grid="${g}" aria-pressed="${st.cm.grid===g}">${tr(n)}</button>`).join('');
   drawOv();
-  if(LIGHTS.includes(pick3)){const p=st[pick3];$('#a-pw').value=p.pw;$('#oa-pw').textContent=pwLabel(p.pw);$('#a-beam').checked=!!p.beam;$('#a-size').value=p.size;$('#oa-size').textContent=sizeLabel(p.size,p);$('#aMod').innerHTML=modChips(p);$('#a-col').value=p.col;$('#a-on').checked=p.on}
+  if(LIGHTS.includes(pick3)){const p=st[pick3];$('#a-pw').value=p.pw;$('#oa-pw').textContent=pwLabel(p.pw);$('#a-beam').checked=!!p.beam;boomBox($('#a-boom'),p);$('#a-size').value=p.size;$('#oa-size').textContent=sizeLabel(p.size,p);$('#aMod').innerHTML=modChips(p);$('#a-col').value=p.col;$('#a-on').checked=p.on}
 }
 function wallHTML(p){ // 벽 조절 UI (패널 p='wp', 메뉴 p='wc')
   return (p==='wc'?`<div class="chips" id="wcSel"></div>`:'')+WCTRL.map(c=>rowHTML(p+'-',c)).join('')+
@@ -1475,7 +1497,7 @@ function syncUI(){
   $('#tabs').innerHTML=LIGHTS.map(k=>`<button data-k="${k}" aria-pressed="${k===sel}" class="${st[k].on?'':'dim'}">${lname(k)}${st[k].on?'':' ('+tr('꺼짐')+')'}</button>`).join('')+
     (LIGHTS.length<MAXL?`<button data-addl="1" aria-label="${tr('조명 추가')}">＋</button>`:'');
   $('#lightBox').hidden=!sel;$('#noLights').hidden=!!sel;
-  if(sel){$('#on').checked=st[sel].on;$('#beam').checked=!!st[sel].beam;$('#col').value=st[sel].col;$('#modSeg').innerHTML=modChips(st[sel])}$('#bg').value=st.bg;
+  if(sel){$('#on').checked=st[sel].on;$('#beam').checked=!!st[sel].beam;boomBox($('#boom'),st[sel]);$('#col').value=st[sel].col;$('#modSeg').innerHTML=modChips(st[sel])}$('#bg').value=st.bg;
   syncOutputs();syncWallUI();syncReflUI();drawMap();
 }
 function ratio(){
@@ -1562,6 +1584,7 @@ document.querySelector('.panel').addEventListener('input',e=>{
   else if(id==='on'){st[sel].on=e.target.checked;syncUI()}
   else if(id==='col')st[sel].col=e.target.value;
   else if(id==='beam')st[sel].beam=e.target.checked;
+  else if(id==='boom')st[sel].boom=e.target.checked;
   else if(id==='bg')st.bg=e.target.value;
   else if(id.startsWith('s-'))st.sun[id.slice(2)]=+e.target.value;
   else if(id==='sunOn')st.sun.on=e.target.checked;
@@ -1711,7 +1734,7 @@ $('#ctx').addEventListener('input',e=>{
   if(e.target.id==='w-col'){st.bg=e.target.value;update();return}
   if(e.target.id==='y-pow'){st.sun.pow=+e.target.value;update();return}
   const p=st[pick3],id=e.target.id;if(!p)return;
-  if(id==='a-pw')p.pw=+e.target.value;else if(id==='a-size')p.size=+e.target.value;else if(id==='a-beam')p.beam=e.target.checked;
+  if(id==='a-pw')p.pw=+e.target.value;else if(id==='a-size')p.size=+e.target.value;else if(id==='a-beam')p.beam=e.target.checked;else if(id==='a-boom')p.boom=e.target.checked;
   else if(id==='a-col')p.col=e.target.value;else if(id==='a-on'){p.on=e.target.checked;syncUI();glow()}
   else return;
   update();
