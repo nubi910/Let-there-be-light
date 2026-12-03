@@ -139,6 +139,8 @@ input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-rad
 .chips button[aria-pressed=true]{background:#2457e6;border-color:#2457e6;color:#fff}
 .minibtn{border:1px solid var(--line);background:transparent;border-radius:9px;min-height:34px;padding:0 10px;font-size:13px;margin-left:auto}
 .foot button{border:1px solid var(--line);background:transparent;border-radius:10px;min-height:40px;padding:0 14px}
+.kofi{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 14px;color:inherit;text-decoration:none;font-size:14px}
+.kofi:hover{border-color:var(--acc)}
 .ctx{position:absolute;z-index:3;width:236px;max-height:calc(100% - 110px);overflow:auto;background:rgba(22,22,24,.92);color:#f2f2f2;border-radius:14px;padding:10px;backdrop-filter:blur(8px);box-shadow:0 8px 28px rgba(0,0,0,.4);font-size:14px}
 .ctx[hidden],.ctx [hidden]{display:none}
 .ctx-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -395,7 +397,7 @@ input,select,label{-webkit-tap-highlight-color:transparent}
     <div id="globalCtrls"></div>
     <div class="line"><span data-t>바닥 색</span><input type="color" id="bg"></div>
 
-    <div class="foot"><button id="reset" data-t>기본값으로</button></div>
+    <div class="foot"><button id="reset" data-t>기본값으로</button><a class="kofi" href="https://ko-fi.com/francisb" target="_blank" rel="noopener"><span aria-hidden="true">☕</span> <span data-t>후원하기</span></a></div>
     <p class="note" style="margin-top:14px"><span data-t>얼굴 모델:</span> <a href="https://creativecommons.org/licenses/by/3.0/">Infinite, 3D Head Scan by Lee Perry-Smith</a> (CC BY 3.0), <span data-t>재질만 변경</span></p>
   </aside>
 </div>
