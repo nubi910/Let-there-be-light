@@ -61,8 +61,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans
 .refine{position:absolute;right:12px;bottom:10px;font-size:12px;color:rgba(255,255,255,.75);pointer-events:none}
 .refine[hidden]{display:none}
 .hint{right:110px;position:absolute;left:12px;bottom:10px;font-size:12px;color:rgba(255,255,255,.6);pointer-events:none}
-.cammove{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;translate:0 -50%;display:flex;flex-direction:column;gap:2px;padding:3px;z-index:3;border-radius:20px}
+.cammove{position:absolute;right:max(12px,env(safe-area-inset-right));top:40%;translate:0 -50%;display:flex;flex-direction:column;gap:2px;padding:3px;z-index:3;border-radius:20px}
 .cammove[hidden]{display:none}
+/* 조이스틱: 바닥 위 앞뒤좌우 이동(카메라가 보는 쪽 기준), ▲▼=높이만. 방향은 화면 끌기로 */
+.joy{position:absolute;bottom:76px;width:104px;height:104px;border-radius:50%;background:rgba(20,20,22,.38);border:1px solid rgba(255,255,255,.22);touch-action:none;z-index:3;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.joy[hidden],.joyh[hidden]{display:none}
+#joyL{left:max(16px,env(safe-area-inset-left))}
+.joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform 120ms var(--ease,ease)}
+.joy.on i{transition:none}
+.joy .jl{position:absolute;left:0;right:0;top:-18px;text-align:center;font-size:11px;color:rgba(255,255,255,.7);pointer-events:none}
+.joyh{position:absolute;bottom:76px;left:calc(max(16px,env(safe-area-inset-left)) + 112px);display:flex;flex-direction:column;gap:8px;z-index:3}
+.joyh button{width:44px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(20,20,22,.38);color:#fff;font-size:14px;touch-action:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.joyh button.on{background:rgba(255,255,255,.85);color:#111}
 .cammove button{border:0;border-radius:999px;min-height:36px;min-width:52px;padding:0 12px;background:transparent;color:#fff;font-size:13px}
 .cammove button[aria-pressed=true]{background:#fff;color:#111;font-weight:600}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -238,6 +248,8 @@ input,select,label{-webkit-tap-highlight-color:transparent}
     </div>
     <div class="pill" id="loading" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)" data-t>얼굴 모델 불러오는 중…</div>
     <div class="hint" id="hint"></div>
+    <div class="joy" id="joyL" hidden aria-hidden="true"><i></i><span class="jl" data-t>이동</span></div>
+    <div class="joyh" id="joyH" hidden><button data-jh="1" aria-label="카메라 올리기" data-ta="aria-label">▲</button><button data-jh="-1" aria-label="카메라 내리기" data-ta="aria-label">▼</button></div>
     <div class="cammove pill" id="camMove" role="group" aria-label="카메라 끌기 동작" data-ta="aria-label" hidden>
       <button data-cmv="look" aria-pressed="true" data-t>각도</button><button data-cmv="orbit" aria-pressed="false" data-t>궤도</button><button data-cmv="dolly" aria-pressed="false" data-t>거리</button>
     </div>
@@ -257,6 +269,8 @@ input,select,label{-webkit-tap-highlight-color:transparent}
       <label class="q-c"><input type="checkbox" id="q-dc"> <span data-t>렌즈 왜곡 보정</span></label>
       <div class="q-l"><span data-t>끌기 방향 반전</span></div>
       <div class="line"><label class="q-c"><input type="checkbox" id="invX"> <span data-t>좌우</span></label><label class="q-c"><input type="checkbox" id="invY"> <span data-t>상하</span></label></div>
+      <label class="q-c"><input type="checkbox" id="joyOn"> <span data-t>조이스틱 표시</span></label>
+      <p class="ctx-tip" data-t>키보드: W/A/S/D 바닥 위 앞뒤좌우 · R/F 높이 · 방향키 카메라 방향 · +/− 줌</p>
     </div>
     <div class="addmenu" id="addMenu" popover>
       <button data-add="light"><span data-t>조명</span><small id="addLightN"></small></button>
@@ -454,7 +468,7 @@ en:{
 '키:필 —':'Key:Fill —','키:필 — (둘 다 켜야 계산)':'Key:Fill — (turn both on)','키:필 {0}:1 · {1}스톱':'Key:Fill {0}:1 · {1} stops',
 '＋ 현재 카메라 저장':'＋ Save camera','초기 위치':'Home','링크 공유':'Share link','사진 저장':'Save photo','사진':'Photo','저장할 사진':'Photo to save',
 '위치 {0}':'Spot {0}','위치 {0} 삭제':'Delete spot {0}','저장된 위치가 없어요':'No saved positions',
-'다시 복사':'Copy again','그대로 두기':'Keep as is','카메라 끌기 동작':'Camera drag action','각도':'Angle','궤도':'Orbit','끌기 방향 반전':'Invert drag','좌우':'Left/right','상하':'Up/down','끌기: 카메라 방향':'Drag: aim the camera','끌기: 피사체 둘레를 둥글게':'Drag: orbit around the subject','위아래로 끌기: 피사체와 거리':'Drag up/down: distance to subject','{0} · 핀치/휠: 줌 · 탭: 초점 맞추기 / 조명 메뉴':'{0} · Pinch/wheel: zoom · Tap: focus / light menu','끌면 피사체와 거리를 유지한 채 둥글게 돌아요 · 핀치/휠: 피사체와 거리':'Drag to orbit while keeping the distance to the subject · Pinch/wheel: distance to subject','빛 범위 표시':'Show light spread','조명 종류':'Light type','소프트박스':'Softbox','옥타박스':'Octabox','스트립박스':'Stripbox','뷰티 디시':'Beauty dish','엄브렐라':'Umbrella','랜턴':'Lantern','표준 반사갓':'Standard reflector','스누트':'Snoot','조절판으로 건너뛰기':'Skip to controls','조절판':'Controls','되돌리기':'Undo','{0} 삭제함':'Deleted {0}','{0} 프리셋 적용함':'Applied {0} preset','반사판':'Reflector','반사판 {0}':'Reflector {0}','반사판 추가':'Add reflector','이 반사판 삭제':'Delete this reflector','반사판은 최대 {0}개까지예요.':'You can have up to {0} reflectors.','반사판이 없어요. ＋로 추가하면 빛을 받아 피사체 쪽으로 되돌려요.':'No reflectors. Add one with ＋ to bounce light back onto the subject.','면':'Surface','흰색':'White','은색':'Silver','금색':'Gold','검정(빛 막기)':'Black (blocks light)','벽':'Wall','벽 {0}':'Wall {0}','벽 추가':'Add wall','이 벽 삭제':'Delete this wall','벽은 최대 {0}개까지예요.':'You can have up to {0} walls.','벽이 없어요. 야외처럼 사방이 트여 있어요.':'No walls. It\'s open on all sides, like outdoors.','재질':'Material','반사율':'Reflectance','회색 배경지':'Gray paper','흰 벽':'White wall','검은 천':'Black cloth','콘크리트':'Concrete','나무 패널':'Wood panel','바닥 색':'Floor color','좌우로 끌면 벽 각도가 바뀌어요':'Drag sideways to change the wall angle','태양광':'Sunlight','고도':'Elevation','한낮':'Midday','골든 아워':'Golden hour','석양':'Sunset','흐린 날':'Overcast','켜져 있음':'On','해는 아주 멀리 있어서 그림자가 선명하고, 거리에 따라 밝기가 줄지 않아요.':'The sun is very far away, so its shadows are crisp and its brightness doesn\'t fall off with distance.','좌우로 끌면 해의 방향, 위아래로 끌면 고도가 바뀌어요':'Drag sideways to change the sun\'s direction, up and down for its elevation','조명 {0}':'Light {0}','＋ 추가':'＋ Add','이 조명 삭제':'Delete this light','삭제':'Delete','더 추가할 수 없어요':'Can\'t add more','조명은 최대 {0}개까지예요.':'You can have up to {0} lights.','조명이 없어요. ＋ 버튼으로 추가하세요.':'No lights. Add one with the ＋ button.','인물 윤곽:':'Subject outline:','인물 윤곽 찾는 중…':'Finding the subject outline…','사진 배경을 벽에 붙이기':'Put the photo background on the wall','초기 위치로 되돌릴까요?':'Return to the home position?','카메라 위치·방향·렌즈·초점이 처음 상태로 돌아가요. 저장해 둔 위치는 그대로예요.':'Camera position, direction, lens and focus go back to the start. Saved positions stay.','모든 설정을 기본값으로 되돌릴까요?':'Reset all settings to defaults?','조명·마네킹·벽·카메라 설정이 모두 처음 상태로 돌아가요. 저장해 둔 카메라 위치는 그대로예요.':'Lights, mannequin, wall and camera settings all go back to the start. Saved camera positions stay.',
+'다시 복사':'Copy again','그대로 두기':'Keep as is','키보드: W/A/S/D 바닥 위 앞뒤좌우 · R/F 높이 · 방향키 카메라 방향 · +/− 줌':'Keyboard: W/A/S/D move on the floor · R/F height · arrows aim · +/− zoom','카메라 올리기':'Raise camera','카메라 내리기':'Lower camera','조이스틱 표시':'Show joysticks','키보드: W/S 다가가기·물러나기 · A/D 피사체 둘레 돌기 · R/F 높이 · 방향키 카메라 방향 · +/− 줌':'Keyboard: W/S move closer/back · A/D circle the subject · R/F height · arrows aim · +/− zoom','카메라 끌기 동작':'Camera drag action','각도':'Angle','궤도':'Orbit','끌기 방향 반전':'Invert drag','좌우':'Left/right','상하':'Up/down','끌기: 카메라 방향':'Drag: aim the camera','끌기: 피사체 둘레를 둥글게':'Drag: orbit around the subject','위아래로 끌기: 피사체와 거리':'Drag up/down: distance to subject','{0} · 핀치/휠: 줌 · 탭: 초점 맞추기 / 조명 메뉴':'{0} · Pinch/wheel: zoom · Tap: focus / light menu','끌면 피사체와 거리를 유지한 채 둥글게 돌아요 · 핀치/휠: 피사체와 거리':'Drag to orbit while keeping the distance to the subject · Pinch/wheel: distance to subject','빛 범위 표시':'Show light spread','조명 종류':'Light type','소프트박스':'Softbox','옥타박스':'Octabox','스트립박스':'Stripbox','뷰티 디시':'Beauty dish','엄브렐라':'Umbrella','랜턴':'Lantern','표준 반사갓':'Standard reflector','스누트':'Snoot','조절판으로 건너뛰기':'Skip to controls','조절판':'Controls','되돌리기':'Undo','{0} 삭제함':'Deleted {0}','{0} 프리셋 적용함':'Applied {0} preset','반사판':'Reflector','반사판 {0}':'Reflector {0}','반사판 추가':'Add reflector','이 반사판 삭제':'Delete this reflector','반사판은 최대 {0}개까지예요.':'You can have up to {0} reflectors.','반사판이 없어요. ＋로 추가하면 빛을 받아 피사체 쪽으로 되돌려요.':'No reflectors. Add one with ＋ to bounce light back onto the subject.','면':'Surface','흰색':'White','은색':'Silver','금색':'Gold','검정(빛 막기)':'Black (blocks light)','벽':'Wall','벽 {0}':'Wall {0}','벽 추가':'Add wall','이 벽 삭제':'Delete this wall','벽은 최대 {0}개까지예요.':'You can have up to {0} walls.','벽이 없어요. 야외처럼 사방이 트여 있어요.':'No walls. It\'s open on all sides, like outdoors.','재질':'Material','반사율':'Reflectance','회색 배경지':'Gray paper','흰 벽':'White wall','검은 천':'Black cloth','콘크리트':'Concrete','나무 패널':'Wood panel','바닥 색':'Floor color','좌우로 끌면 벽 각도가 바뀌어요':'Drag sideways to change the wall angle','태양광':'Sunlight','고도':'Elevation','한낮':'Midday','골든 아워':'Golden hour','석양':'Sunset','흐린 날':'Overcast','켜져 있음':'On','해는 아주 멀리 있어서 그림자가 선명하고, 거리에 따라 밝기가 줄지 않아요.':'The sun is very far away, so its shadows are crisp and its brightness doesn\'t fall off with distance.','좌우로 끌면 해의 방향, 위아래로 끌면 고도가 바뀌어요':'Drag sideways to change the sun\'s direction, up and down for its elevation','조명 {0}':'Light {0}','＋ 추가':'＋ Add','이 조명 삭제':'Delete this light','삭제':'Delete','더 추가할 수 없어요':'Can\'t add more','조명은 최대 {0}개까지예요.':'You can have up to {0} lights.','조명이 없어요. ＋ 버튼으로 추가하세요.':'No lights. Add one with the ＋ button.','인물 윤곽:':'Subject outline:','인물 윤곽 찾는 중…':'Finding the subject outline…','사진 배경을 벽에 붙이기':'Put the photo background on the wall','초기 위치로 되돌릴까요?':'Return to the home position?','카메라 위치·방향·렌즈·초점이 처음 상태로 돌아가요. 저장해 둔 위치는 그대로예요.':'Camera position, direction, lens and focus go back to the start. Saved positions stay.','모든 설정을 기본값으로 되돌릴까요?':'Reset all settings to defaults?','조명·마네킹·벽·카메라 설정이 모두 처음 상태로 돌아가요. 저장해 둔 카메라 위치는 그대로예요.':'Lights, mannequin, wall and camera settings all go back to the start. Saved camera positions stay.',
 '복사했어요.':'Copied.','링크를 복사했어요.':'Link copied.',
 '복사가 막혔어요. 위 칸을 길게 눌러(또는 Ctrl+C) 직접 복사해 주세요.':'Copying was blocked. Long-press the box above (or press Ctrl+C) to copy it yourself.',
 '조명·카메라·벽·마네킹 설정이 모두 담겨 있어요.':'It contains all light, camera, backdrop and mannequin settings.',
@@ -518,7 +532,7 @@ ja:{
 '키:필 —':'キー:フィル —','키:필 — (둘 다 켜야 계산)':'キー:フィル —（両方オンで計算）','키:필 {0}:1 · {1}스톱':'キー:フィル {0}:1 · {1}段',
 '＋ 현재 카메라 저장':'＋ カメラを保存','초기 위치':'初期位置','링크 공유':'リンク共有','사진 저장':'写真を保存','사진':'写真','저장할 사진':'保存する写真',
 '위치 {0}':'位置 {0}','위치 {0} 삭제':'位置 {0} を削除','저장된 위치가 없어요':'保存した位置はありません',
-'다시 복사':'もう一度コピー','그대로 두기':'そのままにする','카메라 끌기 동작':'カメラのドラッグ動作','각도':'角度','궤도':'周回','거리':'距離','끌기 방향 반전':'ドラッグ方向の反転','좌우':'左右','상하':'上下','끌기: 카메라 방향':'ドラッグ: カメラの向き','끌기: 피사체 둘레를 둥글게':'ドラッグ: 被写体の周りを回る','위아래로 끌기: 피사체와 거리':'上下ドラッグ: 被写体との距離','{0} · 핀치/휠: 줌 · 탭: 초점 맞추기 / 조명 메뉴':'{0} · ピンチ/ホイール: ズーム · タップ: ピント / ライトメニュー','끌면 피사체와 거리를 유지한 채 둥글게 돌아요 · 핀치/휠: 피사체와 거리':'ドラッグで被写体との距離を保って周回 · ピンチ/ホイール: 被写体との距離','빛 범위 표시':'光の範囲を表示','종류':'種類','조명 종류':'ライトの種類','소프트박스':'ソフトボックス','옥타박스':'オクタボックス','스트립박스':'ストリップボックス','뷰티 디시':'ビューティーディッシュ','엄브렐라':'アンブレラ','랜턴':'ランタン','표준 반사갓':'標準リフレクター','스누트':'スヌート','조절판으로 건너뛰기':'操作パネルへスキップ','조절판':'操作パネル','되돌리기':'元に戻す','{0} 삭제함':'{0}を削除しました','{0} 프리셋 적용함':'{0}プリセットを適用しました','반사판':'レフ板','반사판 {0}':'レフ板{0}','반사판 추가':'レフ板を追加','이 반사판 삭제':'このレフ板を削除','반사판은 최대 {0}개까지예요.':'レフ板は最大{0}枚までです。','반사판이 없어요. ＋로 추가하면 빛을 받아 피사체 쪽으로 되돌려요.':'レフ板がありません。＋で追加すると光を被写体へ返します。','면':'面','흰색':'白','은색':'銀','금색':'金','검정(빛 막기)':'黒（光を遮る）','벽':'壁','벽 {0}':'壁{0}','벽 추가':'壁を追加','이 벽 삭제':'この壁を削除','벽은 최대 {0}개까지예요.':'壁は最大{0}枚までです。','벽이 없어요. 야외처럼 사방이 트여 있어요.':'壁がありません。屋外のように四方が開いています。','재질':'素材','반사율':'反射率','회색 배경지':'グレー背景紙','흰 벽':'白い壁','검은 천':'黒い布','콘크리트':'コンクリート','나무 패널':'木のパネル','바닥 색':'床の色','좌우로 끌면 벽 각도가 바뀌어요':'左右にドラッグで壁の角度が変わります','태양광':'太陽光','고도':'高度','한낮':'真昼','골든 아워':'ゴールデンアワー','석양':'夕焼け','흐린 날':'曇り','켜져 있음':'オン','해는 아주 멀리 있어서 그림자가 선명하고, 거리에 따라 밝기가 줄지 않아요.':'太陽はとても遠いので影がくっきりし、距離で明るさが落ちません。','좌우로 끌면 해의 방향, 위아래로 끌면 고도가 바뀌어요':'左右にドラッグで太陽の方向、上下で高度が変わります','조명 {0}':'ライト{0}','＋ 추가':'＋ 追加','조명':'ライト','조명 추가':'ライトを追加','이 조명 삭제':'このライトを削除','삭제':'削除','더 추가할 수 없어요':'これ以上追加できません','조명은 최대 {0}개까지예요.':'ライトは最大{0}個までです。','조명이 없어요. ＋ 버튼으로 추가하세요.':'ライトがありません。＋ボタンで追加してください。','인물 윤곽:':'人物の輪郭:','인물 윤곽 찾는 중…':'人物の輪郭を探しています…','사진 배경을 벽에 붙이기':'写真の背景を壁に貼る','초기 위치로 되돌릴까요?':'初期位置に戻しますか？','카메라 위치·방향·렌즈·초점이 처음 상태로 돌아가요. 저장해 둔 위치는 그대로예요.':'カメラの位置・向き・レンズ・ピントが最初の状態に戻ります。保存した位置はそのままです。','모든 설정을 기본값으로 되돌릴까요?':'すべての設定を初期設定に戻しますか？','조명·마네킹·벽·카메라 설정이 모두 처음 상태로 돌아가요. 저장해 둔 카메라 위치는 그대로예요.':'照明・マネキン・壁・カメラの設定がすべて最初の状態に戻ります。保存したカメラ位置はそのままです。',
+'다시 복사':'もう一度コピー','그대로 두기':'そのままにする','키보드: W/A/S/D 바닥 위 앞뒤좌우 · R/F 높이 · 방향키 카메라 방향 · +/− 줌':'キーボード: W/A/S/D 床の上を前後左右 · R/F 高さ · 矢印キー 向き · +/− ズーム','이동':'移動','방향':'向き','카메라 올리기':'カメラを上げる','카메라 내리기':'カメラを下げる','조이스틱 표시':'ジョイスティックを表示','키보드: W/S 다가가기·물러나기 · A/D 피사체 둘레 돌기 · R/F 높이 · 방향키 카메라 방향 · +/− 줌':'キーボード: W/S 近づく・離れる · A/D 被写体の周りを回る · R/F 高さ · 矢印キー 向き · +/− ズーム','카메라 끌기 동작':'カメラのドラッグ動作','각도':'角度','궤도':'周回','거리':'距離','끌기 방향 반전':'ドラッグ方向の反転','좌우':'左右','상하':'上下','끌기: 카메라 방향':'ドラッグ: カメラの向き','끌기: 피사체 둘레를 둥글게':'ドラッグ: 被写体の周りを回る','위아래로 끌기: 피사체와 거리':'上下ドラッグ: 被写体との距離','{0} · 핀치/휠: 줌 · 탭: 초점 맞추기 / 조명 메뉴':'{0} · ピンチ/ホイール: ズーム · タップ: ピント / ライトメニュー','끌면 피사체와 거리를 유지한 채 둥글게 돌아요 · 핀치/휠: 피사체와 거리':'ドラッグで被写体との距離を保って周回 · ピンチ/ホイール: 被写体との距離','빛 범위 표시':'光の範囲を表示','종류':'種類','조명 종류':'ライトの種類','소프트박스':'ソフトボックス','옥타박스':'オクタボックス','스트립박스':'ストリップボックス','뷰티 디시':'ビューティーディッシュ','엄브렐라':'アンブレラ','랜턴':'ランタン','표준 반사갓':'標準リフレクター','스누트':'スヌート','조절판으로 건너뛰기':'操作パネルへスキップ','조절판':'操作パネル','되돌리기':'元に戻す','{0} 삭제함':'{0}を削除しました','{0} 프리셋 적용함':'{0}プリセットを適用しました','반사판':'レフ板','반사판 {0}':'レフ板{0}','반사판 추가':'レフ板を追加','이 반사판 삭제':'このレフ板を削除','반사판은 최대 {0}개까지예요.':'レフ板は最大{0}枚までです。','반사판이 없어요. ＋로 추가하면 빛을 받아 피사체 쪽으로 되돌려요.':'レフ板がありません。＋で追加すると光を被写体へ返します。','면':'面','흰색':'白','은색':'銀','금색':'金','검정(빛 막기)':'黒（光を遮る）','벽':'壁','벽 {0}':'壁{0}','벽 추가':'壁を追加','이 벽 삭제':'この壁を削除','벽은 최대 {0}개까지예요.':'壁は最大{0}枚までです。','벽이 없어요. 야외처럼 사방이 트여 있어요.':'壁がありません。屋外のように四方が開いています。','재질':'素材','반사율':'反射率','회색 배경지':'グレー背景紙','흰 벽':'白い壁','검은 천':'黒い布','콘크리트':'コンクリート','나무 패널':'木のパネル','바닥 색':'床の色','좌우로 끌면 벽 각도가 바뀌어요':'左右にドラッグで壁の角度が変わります','태양광':'太陽光','고도':'高度','한낮':'真昼','골든 아워':'ゴールデンアワー','석양':'夕焼け','흐린 날':'曇り','켜져 있음':'オン','해는 아주 멀리 있어서 그림자가 선명하고, 거리에 따라 밝기가 줄지 않아요.':'太陽はとても遠いので影がくっきりし、距離で明るさが落ちません。','좌우로 끌면 해의 방향, 위아래로 끌면 고도가 바뀌어요':'左右にドラッグで太陽の方向、上下で高度が変わります','조명 {0}':'ライト{0}','＋ 추가':'＋ 追加','조명':'ライト','조명 추가':'ライトを追加','이 조명 삭제':'このライトを削除','삭제':'削除','더 추가할 수 없어요':'これ以上追加できません','조명은 최대 {0}개까지예요.':'ライトは最大{0}個までです。','조명이 없어요. ＋ 버튼으로 추가하세요.':'ライトがありません。＋ボタンで追加してください。','인물 윤곽:':'人物の輪郭:','인물 윤곽 찾는 중…':'人物の輪郭を探しています…','사진 배경을 벽에 붙이기':'写真の背景を壁に貼る','초기 위치로 되돌릴까요?':'初期位置に戻しますか？','카메라 위치·방향·렌즈·초점이 처음 상태로 돌아가요. 저장해 둔 위치는 그대로예요.':'カメラの位置・向き・レンズ・ピントが最初の状態に戻ります。保存した位置はそのままです。','모든 설정을 기본값으로 되돌릴까요?':'すべての設定を初期設定に戻しますか？','조명·마네킹·벽·카메라 설정이 모두 처음 상태로 돌아가요. 저장해 둔 카메라 위치는 그대로예요.':'照明・マネキン・壁・カメラの設定がすべて最初の状態に戻ります。保存したカメラ位置はそのままです。',
 '복사했어요.':'コピーしました。','링크를 복사했어요.':'リンクをコピーしました。',
 '복사가 막혔어요. 위 칸을 길게 눌러(또는 Ctrl+C) 직접 복사해 주세요.':'コピーがブロックされました。上の欄を長押し（または Ctrl+C）して直接コピーしてください。',
 '조명·카메라·벽·마네킹 설정이 모두 담겨 있어요.':'ライト・カメラ・背景紙・マネキンの設定がすべて入っています。',
@@ -1269,7 +1283,7 @@ function setCamMode(on){
   st.cm.on=on;controls.enabled=!on;
   if(!on){cam.fov=32;cam.updateProjectionMatrix()}
   $('#camReset').setAttribute('aria-pressed',on);$('#camWide').setAttribute('aria-pressed',!on);
-  $('#camMove').hidden=!on;if(on)camHint();else $('#hint').textContent=tr('조명·카메라 탭: 메뉴 · 빈 곳 드래그: 시점 회전');
+  $('#camMove').hidden=!on;showJoy();if(on)camHint();else $('#hint').textContent=tr('조명·카메라 탭: 메뉴 · 빈 곳 드래그: 시점 회전');
   update();
 }
 
@@ -1379,6 +1393,60 @@ $('#camMove').addEventListener('click',e=>{const b=e.target.closest('[data-cmv]'
   for(const x of $('#camMove').children)x.setAttribute('aria-pressed',x===b);camHint()});
 function camHint(){$('#hint').textContent=tr('{0} · 핀치/휠: 줌 · 탭: 초점 맞추기 / 조명 메뉴',tr({look:'끌기: 카메라 방향',orbit:'끌기: 피사체 둘레를 둥글게',dolly:'위아래로 끌기: 피사체와 거리'}[camMv]))}
 for(const a of['x','y']){const el=$('#inv'+a.toUpperCase());el.checked=INV[a];el.onchange=()=>{INV[a]=el.checked;try{localStorage.setItem('litesim-inv',JSON.stringify(INV))}catch(e){}}}
+/* ---------- 키보드·조이스틱: 누르고 있는 동안 계속 움직임 (초당 속도) ----------
+   이동=바닥 위 앞뒤좌우(위에서 봤을 때, 카메라가 보는 쪽이 앞), 높이=제자리에서 위아래만, 방향=팬·틸트, 줌=렌즈.
+   움직이는 동안 카메라가 보는 방향(세상 기준)은 그대로 둠 → 각도는 끌기로만 바뀜 */
+const DRV={move:[0,0],look:[0,0],up:0,zoom:0,keys:new Set()};
+const KEYMAP={KeyW:['move',1,-1],KeyS:['move',1,1],KeyA:['move',0,-1],KeyD:['move',0,1],KeyR:['up',0,1],KeyF:['up',0,-1],
+  ArrowLeft:['look',0,-1],ArrowRight:['look',0,1],ArrowUp:['look',1,-1],ArrowDown:['look',1,1],Equal:['zoom',0,1],NumpadAdd:['zoom',0,1],Minus:['zoom',0,-1],NumpadSubtract:['zoom',0,-1]};
+const typing=()=>{const a=document.activeElement;return a&&(/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='range'||a.isContentEditable)};
+function keyAxes(){const v={move:[0,0],look:[0,0],up:0,zoom:0};for(const c of DRV.keys){const m=KEYMAP[c];if(!m)continue;if(Array.isArray(v[m[0]]))v[m[0]][m[1]]+=m[2];else v[m[0]]+=m[2]}return v}
+document.addEventListener('keydown',e=>{if(!camOn()||$('#dlg').open||typing()||e.ctrlKey||e.metaKey||e.altKey||!KEYMAP[e.code])return;e.preventDefault();DRV.keys.add(e.code);drive()});
+document.addEventListener('keyup',e=>{if(DRV.keys.delete(e.code)&&!DRV.keys.size)save()});
+addEventListener('blur',()=>DRV.keys.clear());
+let drvT=0,drvOn=false;
+function drive(){if(drvOn)return;drvOn=true;drvT=performance.now();requestAnimationFrame(driveStep)}
+function driveStep(now){
+  const dt=Math.min(.1,(now-drvT)/1000);drvT=now;
+  const k=keyAxes(),cv=a=>Math.sign(a)*a*a, // 조이스틱은 살짝 밀면 천천히 (제곱 곡선)
+    mx=clamp(k.move[0]+cv(DRV.move[0]),-1,1),my=clamp(k.move[1]+cv(DRV.move[1]),-1,1),lx=clamp(k.look[0]+cv(DRV.look[0]),-1,1),ly=clamp(k.look[1]+cv(DRV.look[1]),-1,1),
+    up=clamp(k.up+DRV.up,-1,1),zm=clamp(k.zoom+DRV.zoom,-1,1);
+  if(!camOn()||!(mx||my||lx||ly||up||zm)){drvOn=false;return}
+  const c=st.cm;
+  if(mx||my||up){
+    const [yw,pt]=camYawPitch(),P=camPos(),fx=Math.sin(yw),fz=Math.cos(yw),v=1.2*dt; // 1.2 m/초
+    P.x+=(-fz*mx+fx*-my)*v;P.z+=(fx*mx+fz*-my)*v;                                  // 오른쪽 = 앞 방향을 시계 방향으로 90°
+    let d=Math.hypot(P.x,P.z);if(d<D_MIN||d>D_MAX){const k=clamp(d,D_MIN,D_MAX)/Math.max(d,1e-6);P.x*=k;P.z*=k;d*=k}
+    c.az=Math.round(Math.atan2(P.x,P.z)/D2R*100)/100;c.dist=Math.round(d*1000)/1000;
+    if(up)c.h=Math.round(clamp(c.h+up*.6*dt,H_MIN,H_MAX)*1000)/1000;                // 0.6 m/초
+    keepAim(yw,pt);
+  }
+  if(lx||ly){c.pan=wrapA(c.pan+lx*35*dt);c.tilt=clamp(c.tilt-ly*25*dt,-80,80)}
+  if(zm)c.f=Math.round(clamp(c.f*Math.exp(zm*.9*dt),24,200)*10)/10;
+  update(false);requestAnimationFrame(driveStep);
+}
+function keepAim(yw,pt){ // 자리를 옮긴 뒤에도 세상 기준으로 같은 쪽을 보도록 팬·틸트를 다시 계산
+  const t=new THREE.Vector3(0,CAM_TY,0).sub(camPos()).normalize();
+  st.cm.pan=Math.round(wrapA((Math.atan2(t.x,t.z)-yw)/D2R)*100)/100;st.cm.tilt=Math.round(clamp((pt-Math.asin(t.y))/D2R,-80,80)*100)/100;
+}
+function joyStick(el,key){ // 동그란 판 안에서 손잡이 끌기, 놓으면 가운데로
+  const knob=el.querySelector('i');let id=null;
+  const set=(e)=>{const r=el.getBoundingClientRect(),R=r.width/2,x=(e.clientX-r.left-R)/R,y=(e.clientY-r.top-R)/R,l=Math.hypot(x,y),s=l>1?1/l:1,dz=l<.12?0:1;
+    DRV[key]=[x*s*dz,y*s*dz];knob.style.transform=`translate(${x*s*R*.6}px,${y*s*R*.6}px)`;drive()};
+  el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);el.classList.add('on');set(e);e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
+  const end=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove('on');DRV[key]=[0,0];knob.style.transform='';save()};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+joyStick($('#joyL'),'move');
+for(const b of $('#joyH').children){
+  b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);b.classList.add('on');DRV.up=+b.dataset.jh;drive();e.preventDefault()});
+  const end=()=>{if(!b.classList.contains('on'))return;b.classList.remove('on');DRV.up=0;save()};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+}
+// 조이스틱 표시: 터치 기기면 기본으로 켬 (이 브라우저에 저장)
+let JOY=matchMedia('(pointer: coarse)').matches;try{const v=localStorage.getItem('litesim-joy');if(v!=null)JOY=v==='1'}catch(e){}
+$('#joyOn').checked=JOY;$('#joyOn').onchange=()=>{JOY=$('#joyOn').checked;try{localStorage.setItem('litesim-joy',JOY?'1':'0')}catch(e){}showJoy()};
+function showJoy(){const on=camOn()&&JOY;for(const id of['#joyL','#joyH'])$(id).hidden=!on;$('#hint').hidden=on} // 조이스틱이 있으면 조작 안내 문구는 숨김
 function openQ(on){
   const q=$('#qcam');q.hidden=!on;$('#camReset').textContent=tr('카메라')+(on?' ▴':'');
   if(on){if(pick3)closeCtx();q.style.top=(document.querySelector('.hud').offsetHeight+18)+'px';q.style.right='12px';syncOutputs()}
@@ -1790,7 +1858,7 @@ view.addEventListener('pointermove',e=>{
     else if(e.pointerId===gs.id){const X=dx*ivx(),Y=dy*ivy(),c=st.cm;
       if(camMv==='orbit'){const o=gs.cam.sph;setSph(c,o.R,o.el+Y*.006);c.az=Math.round(wrapA(gs.cam.az-X*.3)*10)/10} // 화면을 잡고 돌리듯: 오른쪽으로 끌면 피사체가 오른쪽으로 돈다
       else if(camMv==='dolly'){const o=gs.cam.sph;setSph(c,o.R*Math.exp(Y*.004),o.el)}                       // 위로 밀면 다가감
-      else{const dpp=cam.fov/view.clientHeight;c.pan=clamp(gs.cam.pan-X*dpp,-60,60);c.tilt=clamp(gs.cam.tilt+Y*dpp,-45,45)}}
+      else{const dpp=cam.fov/view.clientHeight;c.pan=wrapA(gs.cam.pan-X*dpp);c.tilt=clamp(gs.cam.tilt+Y*dpp,-80,80)}}
     else return;
     update(false);return;
   }
@@ -1801,7 +1869,7 @@ view.addEventListener('pointermove',e=>{
     if(ptrs.size>=2&&gs.pinch){const[a,b]=[...ptrs.values()];setSph(c,o.R*gs.pinch/Math.max(Math.hypot(a.x-b.x,a.y-b.y),1),o.el)}
     else if(e.pointerId!==gs.id)return;
     else if(mode==='move'){c.az=Math.round(wrapA(gs.p.az+gs.sx*X*.35));setSph(c,o.R,o.el-Y*.006)} // 피사체와 거리 유지하며 구면 위로
-    else{c.pan=clamp(gs.p.pan+gs.sx*X*.25,-60,60);c.tilt=clamp(gs.p.tilt-Y*.25,-45,45)}
+    else{c.pan=wrapA(gs.p.pan+gs.sx*X*.25);c.tilt=clamp(gs.p.tilt-Y*.25,-80,80)}
     update(false);return;
   }
   if(isMq()){
